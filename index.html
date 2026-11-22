@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Beby's Study Space — Universitas Muhammadiyah Cirebon</title>
+
+  <!-- Google Fonts: Quicksand & Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Quicksand:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Poppins', 'sans-serif'],
+            display: ['Quicksand', 'sans-serif'],
+          },
+          colors: {
+            blush: {
+              50: '#FFF5F7',
+              100: '#FCE7F3',
+              200: '#FBCFE8',
+              300: '#F9A8D4',
+              400: '#F472B6',
+              500: '#EC4899',
+              600: '#DB2777',
+              700: '#BE185D',
+            },
+          },
+          boxShadow: {
+            pink: '0 10px 28px -6px rgba(236, 72, 153, 0.14)',
+            'pink-lg': '0 20px 42px -10px rgba(236, 72, 153, 0.22)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FFF5F7;
+      color: #374151;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FFF5F7;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #F9A8D4;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #EC4899;
+    }
+
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.96) translateY(8px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .animate-pop {
+      animation: popIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .pastel-pattern {
+      background-image: radial-gradient(#FBCFE8 1.35px, transparent 1.35px);
+      background-size: 22px 22px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-pink-200 selection:text-pink-900">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- Main App Root -->
+  <div id="app" class="flex-1 flex flex-col"></div>
+
+  <!-- Modal Overlay Container -->
+  <div id="modal-root" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-pink-950/30 backdrop-blur-xs"></div>
+
+  <script>
+    /**
+     * ============================================================================
+     * BEBY'S STUDY SPACE
+     * Universitas Muhammadiyah Cirebon • Teknik Informatika (Semester 5)
+     * Pengguna Eksklusif: Beby Rachma Alkanza Mauzdalifa & Dosen Pengampu
+     * ============================================================================
+     */
+
+    const STORAGE_KEY = 'bebys_study_space_v1';
+
+    // Daftar Saran Mata Kuliah Semester 5 (Default: Analisis Data dan Desain)
+    const SUGGESTED_COURSES = [
+      'Analisis Data dan Desain',
+      'Data Science',
+      'Manajemen Proyek TI',
+      'Kecerdasan Buatan',
+      'Keamanan Informasi',
+    ];
+
+    // 2 Pengguna Eksklusif (Kata sandi sesuai NIM / NIDN)
+    const USERS = {
+      mahasiswa: {
+        role: 'mahasiswa',
+        name: 'Beby Rachma Alkanza Mauzdalifa',
+        shortName: 'Beby',
+        idNumber: '240511212',
+        idLabel: 'NIM',
+        password: '240511212',
+        prodi: 'Teknik Informatika',
+        semester: '5',
+        university: 'Universitas Muhammadiyah Cirebon',
+      },
+      dosen: {
+        role: 'dosen',
+        name: 'Dosen Pengampu',
+        shortName: 'Dosen',
+        idNumber: '0415088801',
+        idLabel: 'NIDN',
+        password: '0415088801',
+        course: 'Analisis Data dan Desain',
+        university: 'Universitas Muhammadiyah Cirebon',
+      },
+    };
+
+    // Data Awal Realistis (Tersimpan di localStorage 'bebys_study_space_v1')
+    const INITIAL_ITEMS = [
+      {
+        id: 'bss-1',
+        title: 'Modul 01: Konsep Dasar Analisis Data & Pemodelan Sistem',
+        course: 'Analisis Data dan Desain',
+        category: 'materi',
+        deadline: null,
+        fileName: 'Modul_01_Analisis_Data_Desain.pdf',
+        fileSize: '2.4 MB',
+        externalLink: 'https://drive.google.com/',
+        description:
+          'Materi pengantar Semester 5 mengenai tahapan analisis kebutuhan perangkat lunak, elisitasi data, penyusunan diagram UML, serta perancangan basis data relasional.',
+        uploadedByRole: 'dosen',
+        uploadedByName: 'Dosen Pengampu',
+        createdAt: '19 Nov 2026, 09:00',
+        accStatus: 'menunggu',
+        grade: null,
+        feedback: '',
+      },
+      {
+        id: 'bss-2',
+        title: 'Tugas 1: Perancangan Use Case Diagram & ERD Sistem Akademik',
+        course: 'Analisis Data dan Desain',
+        category: 'tugas',
+        deadline: '2026-11-26T23:59',
+        fileName: 'Tugas1_ERD_Beby_240511212.pdf',
+        fileSize: '3.1 MB',
+        externalLink: 'https://www.figma.com/',
+        description:
+          'Hasil perancangan Use Case Diagram untuk aktor Mahasiswa dan Dosen serta Entity Relationship Diagram (ERD) lengkap dengan atribut dan kardinalitas relasi.',
+        uploadedByRole: 'mahasiswa',
+        uploadedByName: 'Beby Rachma Alkanza Mauzdalifa',
+        createdAt: '20 Nov 2026, 14:30',
+        accStatus: 'acc',
+        grade: 95,
+        feedback: 'Pemodelan entitas dan kardinalitas relasi sudah sangat tepat dan rapi.',
+      },
+      {
+        id: 'bss-3',
+        title: 'Laporan Studi Kasus Analisis Data & Desain (Semester 5)',
+        course: 'Analisis Data dan Desain',
+        category: 'tugas',
+        deadline: '2026-11-30T23:59',
+        fileName: 'Laporan_ADD_Beby_240511212.docx',
+        fileSize: '1.9 MB',
+        externalLink: 'https://github.com/',
+        description:
+          'Dokumen laporan studi kasus analisis kebutuhan pengguna, alur aktivitas (Activity Diagram), dan spesifikasi fungsional aplikasi perkuliahan Semester 5.',
+        uploadedByRole: 'mahasiswa',
+        uploadedByName: 'Beby Rachma Alkanza Mauzdalifa',
+        createdAt: '21 Nov 2026, 16:15',
+        accStatus: 'menunggu',
+        grade: null,
+        feedback: '',
+      },
+      {
+        id: 'bss-4',
+        title: 'Ringkasan Materi & Referensi Class Diagram UML',
+        course: 'Analisis Data dan Desain',
+        category: 'materi',
+        deadline: null,
+        fileName: 'Catatan_UML_Sem5_Beby.pdf',
+        fileSize: '1.5 MB',
+        externalLink: '',
+        description:
+          'Catatan rangkuman pribadi mengenai notasi asosiasi, agregasi, komposisi, serta contoh penerapan Class Diagram pada perancangan sistem informasi.',
+        uploadedByRole: 'mahasiswa',
+        uploadedByName: 'Beby Rachma Alkanza Mauzdalifa',
+        createdAt: '22 Nov 2026, 10:20',
+        accStatus: 'menunggu',
+        grade: null,
+        feedback: '',
+      },
+    ];
+
+    // State Aplikasi
+    let state = {
+      currentUser: null,
+      items: [],
+      loginRole: 'mahasiswa',
+      showPassword: false,
+      activeFilter: 'all', // 'all' | 'materi' | 'tugas' | 'acc' | 'menunggu'
+      searchQuery: '',
+    };
+
+    // Muat data dari localStorage
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state.items = Array.isArray(parsed.items) ? parsed.items : [...INITIAL_ITEMS];
+          state.currentUser = parsed.currentUser || null;
+        } else {
+          state.items = [...INITIAL_ITEMS];
+          saveState();
+        }
+      } catch (err) {
+        console.error('Gagal membaca localStorage:', err);
+        state.items = [...INITIAL_ITEMS];
+      }
+    }
+
+    // Simpan data ke localStorage
+    function saveState() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            currentUser: state.currentUser,
+            items: state.items,
+          })
+        );
+      } catch (err) {
+        console.error('Gagal menyimpan localStorage:', err);
+      }
+    }
+
+    // Reset Data Awal
+    function resetInitialData() {
+      state.items = [...INITIAL_ITEMS];
+      state.activeFilter = 'all';
+      state.searchQuery = '';
+      saveState();
+      render();
+      showToast('Data awal berhasil dipulihkan!', 'success');
+    }
+
+    // Utility: Escape HTML untuk keamanan
+    function escapeHTML(val) {
+      if (val === null || val === undefined) return '';
+      return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Utility: Format Tanggal & Ukuran File
+    function formatDeadline(isoStr) {
+      if (!isoStr) return '-';
+      try {
+        const d = new Date(isoStr);
+        return d.toLocaleDateString('id-ID', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+      } catch {
+        return isoStr;
+      }
+    }
+
+    function getCurrentTimestamp() {
+      return new Date().toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+
+    function formatFileSize(bytes) {
+      if (!bytes || isNaN(bytes)) return '1.6 MB';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    // Crisp Inline SVG Icons
+    const Icons = {
+      sparkle: `<svg class="w-4 h-4 inline-block" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>`,
+      book: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`,
+      clipboard: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>`,
+      upload: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>`,
+      download: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>`,
+      file: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>`,
+      link: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+      edit: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>`,
+      trash: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
+      eye: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`,
+      checkBadge: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></svg>`,
+      logout: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>`,
+      clock: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+      search: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+      close: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`,
+      refresh: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>`,
+    };
+
+    // Toast Notification
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const borderClass = type === 'error' ? 'border-rose-300 text-rose-800' : 'border-pink-300 text-gray-800';
+      const iconBg = type === 'error' ? 'bg-rose-100 text-rose-600' : 'bg-pink-100 text-pink-600';
+
+      toast.className = `pointer-events-auto flex items-center gap-3 p-3.5 rounded-2xl bg-white border ${borderClass} shadow-pink animate-pop`;
+      toast.innerHTML = `
+        <div class="w-8 h-8 rounded-xl ${iconBg} flex items-center justify-center shrink-0">
+          ${Icons.checkBadge}
+        </div>
+        <p class="text-xs sm:text-sm font-medium leading-snug flex-1">${escapeHTML(message)}</p>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-6px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3200);
+    }
+
+    function simulateDownload(fileName) {
+      showToast(`Mengunduh berkas "${fileName}"...`, 'info');
+    }
+
+    // Modal Controls
+    function openModal(html) {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = html;
+      root.classList.remove('hidden');
+      root.classList.add('flex');
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.classList.remove('flex');
+      root.innerHTML = '';
+    }
+
+    document.getElementById('modal-root').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-root') closeModal();
+    });
+
+    // =========================================================================
+    // AUTHENTICATION (WAJIB LOGIN & LOGOUT UNTUK BERGANTI PERAN)
+    // =========================================================================
+
+    function setLoginRole(role) {
+      state.loginRole = role;
+      render();
+    }
+
+    function togglePasswordVisibility() {
+      state.showPassword = !state.showPassword;
+      render();
+    }
+
+    function loginWithRole(role) {
+      state.currentUser = { ...USERS[role] };
+      saveState();
+      render();
+      showToast(
+        role === 'mahasiswa'
+          ? "Selamat datang di Beby's Study Space, Beby Rachma Alkanza Mauzdalifa!"
+          : "Selamat datang di Beby's Study Space, Dosen Pengampu!"
+      );
+    }
+
+    function handleLoginSubmit(event) {
+      event.preventDefault();
+      const idInput = document.getElementById('login-id').value.trim();
+      const passInput = document.getElementById('login-pass').value.trim();
+      const role = state.loginRole;
+      const targetUser = USERS[role];
+
+      if (!idInput || !passInput) {
+        showToast('Mohon isi semua kolom login terlebih dahulu.', 'error');
+        return;
+      }
+
+      if (idInput === targetUser.idNumber && passInput === targetUser.password) {
+        loginWithRole(role);
+      } else {
+        showToast(
+          role === 'mahasiswa'
+            ? 'NIM atau kata sandi tidak sesuai.'
+            : 'NIDN atau kata sandi tidak sesuai.',
+          'error'
+        );
+      }
+    }
+
+    function handleLogout() {
+      state.currentUser = null;
+      state.showPassword = false;
+      saveState();
+      render();
+      showToast('Berhasil keluar. Silakan login kembali untuk masuk ke akun lain.', 'info');
+    }
+
+    // =========================================================================
+    // EQUAL CREATE, EDIT & DELETE FOR BOTH BEBY & DOSEN
+    // =========================================================================
+
+    function openItemFormModal(editItemId = null, defaultCategory = 'materi') {
+      const existing = editItemId ? state.items.find((i) => i.id === editItemId) : null;
+      const activeCat = existing ? existing.category : defaultCategory;
+      const defaultCourse = existing ? existing.course : 'Analisis Data dan Desain';
+
+      const datalistOptions = SUGGESTED_COURSES.map(
+        (c) => `<option value="${escapeHTML(c)}"></option>`
+      ).join('');
+
+      openModal(`
+        <div class="bg-white w-full max-w-lg rounded-3xl border border-pink-200 shadow-pink-lg overflow-hidden animate-pop max-h-[92vh] flex flex-col">
+          <div class="px-6 py-4 bg-gradient-to-r from-pink-500 to-pink-600 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="p-2 bg-white/20 rounded-xl">${existing ? Icons.edit : Icons.upload}</div>
+              <div>
+                <h3 class="font-display font-bold text-lg leading-tight">
+                  ${existing ? 'Edit Materi / Tugas' : activeCat === 'tugas' ? 'Upload Tugas Kuliah' : 'Upload Materi Kuliah'}
+                </h3>
+                <p class="text-xs text-pink-100">
+                  Universitas Muhammadiyah Cirebon • Teknik Informatika (Semester 5)
+                </p>
+              </div>
+            </div>
+            <button onclick="closeModal()" class="p-2 rounded-xl hover:bg-white/20 transition cursor-pointer">
+              ${Icons.close}
+            </button>
+          </div>
+
+          <form onsubmit="saveItemForm(event, ${existing ? `'${existing.id}'` : 'null'})" class="p-6 overflow-y-auto space-y-4">
+            <!-- Kategori -->
+            <div>
+              <label class="block text-xs font-bold text-pink-900 uppercase tracking-wider mb-1.5">Kategori</label>
+              <div class="grid grid-cols-2 gap-2.5 p-1.5 bg-pink-50 rounded-2xl border border-pink-100">
+                <label class="cursor-pointer">
+                  <input
+                    type="radio"
+                    name="formCategory"
+                    value="materi"
+                    ${activeCat === 'materi' ? 'checked' : ''}
+                    onchange="toggleFormDeadline(this.value)"
+                    class="peer sr-only"
+                  />
+                  <div class="py-2.5 px-3 rounded-xl text-center text-xs sm:text-sm font-semibold text-pink-700 peer-checked:bg-pink-500 peer-checked:text-white peer-checked:shadow-xs transition flex items-center justify-center gap-2">
+                    ${Icons.book}
+                    <span>Materi Kuliah</span>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input
+                    type="radio"
+                    name="formCategory"
+                    value="tugas"
+                    ${activeCat === 'tugas' ? 'checked' : ''}
+                    onchange="toggleFormDeadline(this.value)"
+                    class="peer sr-only"
+                  />
+                  <div class="py-2.5 px-3 rounded-xl text-center text-xs sm:text-sm font-semibold text-pink-700 peer-checked:bg-pink-500 peer-checked:text-white peer-checked:shadow-xs transition flex items-center justify-center gap-2">
+                    ${Icons.clipboard}
+                    <span>Tugas Kuliah</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Mata Kuliah -->
+            <div>
+              <label for="f-course" class="block text-sm font-semibold text-gray-700 mb-1">Mata Kuliah <span class="text-pink-500">*</span></label>
+              <input
+                type="text"
+                id="f-course"
+                list="umc-courses-list"
+                required
+                value="${escapeHTML(defaultCourse)}"
+                placeholder="Analisis Data dan Desain"
+                class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm transition"
+              />
+              <datalist id="umc-courses-list">${datalistOptions}</datalist>
+            </div>
+
+            <!-- Judul -->
+            <div>
+              <label for="f-title" class="block text-sm font-semibold text-gray-700 mb-1">Judul <span class="text-pink-500">*</span></label>
+              <input
+                type="text"
+                id="f-title"
+                required
+                value="${existing ? escapeHTML(existing.title) : ''}"
+                placeholder="Contoh: Modul 02 atau Tugas 2 Perancangan Activity Diagram"
+                class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm transition"
+              />
+            </div>
+
+            <!-- Deadline (Opsional untuk Tugas) -->
+            <div id="f-deadline-box" class="${activeCat === 'tugas' ? '' : 'hidden'}">
+              <label for="f-deadline" class="block text-sm font-semibold text-gray-700 mb-1">Deadline Tugas (Opsional)</label>
+              <input
+                type="datetime-local"
+                id="f-deadline"
+                value="${existing && existing.deadline ? escapeHTML(existing.deadline) : ''}"
+                class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm transition"
+              />
+            </div>
+
+            <!-- Nama File Lampiran + Real File Picker -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-sm font-semibold text-gray-700">Nama File Lampiran</label>
+                <button
+                  type="button"
+                  onclick="applySampleAttachment()"
+                  class="text-xs font-semibold text-pink-600 hover:text-pink-700 underline cursor-pointer"
+                >
+                  + Isi File Contoh
+                </button>
+              </div>
+
+              <label
+                for="f-file-input"
+                class="flex flex-col items-center justify-center p-4 border-2 border-dashed border-pink-300 rounded-2xl bg-pink-50/40 hover:bg-pink-100/50 transition cursor-pointer text-center"
+              >
+                <div class="w-10 h-10 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center mb-1.5">
+                  ${Icons.file}
+                </div>
+                <span id="f-file-label" class="text-xs sm:text-sm font-semibold text-pink-900">
+                  ${existing && existing.fileName ? escapeHTML(existing.fileName) : 'Pilih file dari perangkat (PDF, DOCX, PPTX, ZIP)'}
+                </span>
+                <span id="f-file-sub" class="text-[11px] text-gray-500 mt-0.5">
+                  ${existing && existing.fileSize ? `Ukuran berkas: ${escapeHTML(existing.fileSize)}` : 'Klik area ini untuk memilih berkas lokal'}
+                </span>
+                <input
+                  type="file"
+                  id="f-file-input"
+                  onchange="handleRealFilePick(this)"
+                  class="hidden"
+                />
+              </label>
+
+              <div class="mt-2">
+                <input
+                  type="text"
+                  id="f-chosen-name"
+                  value="${existing ? escapeHTML(existing.fileName) : ''}"
+                  placeholder="Atau ketik nama file lampiran (misal: Tugas2_Beby_240511212.pdf)"
+                  class="w-full px-3.5 py-2 rounded-xl border border-pink-200 bg-white text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-pink-400"
+                />
+                <input type="hidden" id="f-chosen-size" value="${existing ? escapeHTML(existing.fileSize) : ''}" />
+              </div>
+            </div>
+
+            <!-- Tautan Eksternal -->
+            <div>
+              <label for="f-link" class="block text-sm font-semibold text-gray-700 mb-1">Tautan Eksternal (Google Drive / GitHub URL)</label>
+              <input
+                type="url"
+                id="f-link"
+                value="${existing && existing.externalLink ? escapeHTML(existing.externalLink) : ''}"
+                placeholder="https://drive.google.com/... atau https://github.com/..."
+                class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm transition"
+              />
+            </div>
+
+            <!-- Deskripsi / Catatan -->
+            <div>
+              <label for="f-desc" class="block text-sm font-semibold text-gray-700 mb-1">Deskripsi / Catatan <span class="text-pink-500">*</span></label>
+              <textarea
+                id="f-desc"
+                rows="3"
+                required
+                placeholder="Tuliskan deskripsi materi atau catatan pengerjaan tugas..."
+                class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm transition"
+              >${existing ? escapeHTML(existing.description) : ''}</textarea>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-pink-100">
+              <button
+                type="button"
+                onclick="closeModal()"
+                class="px-4 py-2.5 rounded-2xl text-sm font-semibold text-gray-600 hover:bg-pink-50 transition cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                class="px-5 py-2.5 rounded-2xl text-sm font-semibold text-white bg-gradient-to-r from-pink-500 to-pink-600 hover:from-pink-600 hover:to-pink-700 shadow-pink transition cursor-pointer flex items-center gap-2"
+              >
+                ${Icons.upload}
+                <span>${existing ? 'Simpan Perubahan' : 'Simpan & Publikasikan'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function toggleFormDeadline(cat) {
+      const box = document.getElementById('f-deadline-box');
+      if (!box) return;
+      if (cat === 'tugas') {
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function handleRealFilePick(input) {
+      if (input.files && input.files[0]) {
+        const file = input.files[0];
+        const sizeStr = formatFileSize(file.size);
+        document.getElementById('f-chosen-name').value = file.name;
+        document.getElementById('f-chosen-size').value = sizeStr;
+        document.getElementById('f-file-label').textContent = file.name;
+        document.getElementById('f-file-sub').textContent = `Ukuran berkas: ${sizeStr} • Berkas dipilih`;
+      }
+    }
+
+    function applySampleAttachment() {
+      const catEl = document.querySelector('input[name="formCategory"]:checked');
+      const isTugas = catEl && catEl.value === 'tugas';
+      const isBeby = state.currentUser && state.currentUser.role === 'mahasiswa';
+      const sampleName = isTugas
+        ? isBeby
+          ? 'Tugas_ADD_Beby_240511212.pdf'
+          : 'Instruksi_Tugas_ADD_Sem5.pdf'
+        : isBeby
+        ? 'Catatan_ADD_Sem5_Beby.pdf'
+        : 'Modul_Analisis_Data_Desain.pdf';
+      const sampleSize = isTugas ? '2.1 MB' : '2.8 MB';
+
+      document.getElementById('f-chosen-name').value = sampleName;
+      document.getElementById('f-chosen-size').value = sampleSize;
+      document.getElementById('f-file-label').textContent = sampleName;
+      document.getElementById('f-file-sub').textContent = `Ukuran berkas: ${sampleSize} • File contoh`;
+    }
+
+    function saveItemForm(event, editId) {
+      event.preventDefault();
+      const category = document.querySelector('input[name="formCategory"]:checked').value;
+      const course = document.getElementById('f-course').value.trim() || 'Analisis Data dan Desain';
+      const title = document.getElementById('f-title').value.trim();
+      const deadlineInput = document.getElementById('f-deadline').value;
+      const deadline = category === 'tugas' && deadlineInput ? deadlineInput : null;
+      const externalLink = document.getElementById('f-link').value.trim();
+      const description = document.getElementById('f-desc').value.trim();
+
+      let fileName = document.getElementById('f-chosen-name').value.trim();
+      let fileSize = document.getElementById('f-chosen-size').value.trim() || '1.8 MB';
+
+      if (!fileName) {
+        const slug = title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '_')
+          .replace(/^_|_$/g, '')
+          .slice(0, 26);
+        fileName = `${slug || 'berkas_umc'}.pdf`;
+      }
+
+      if (editId) {
+        const idx = state.items.findIndex((i) => i.id === editId);
+        if (idx !== -1) {
+          state.items[idx] = {
+            ...state.items[idx],
+            category,
+            course,
+            title,
+            deadline,
+            fileName,
+            fileSize,
+            externalLink,
+            description,
+          };
+          saveState();
+          closeModal();
+          render();
+          showToast(`"${title}" berhasil diperbarui!`);
+        }
+      } else {
+        const newItem = {
+          id: 'bss-' + Date.now(),
+          title,
+          course,
+          category,
+          deadline,
+          fileName,
+          fileSize,
+          externalLink,
+          description,
+          uploadedByRole: state.currentUser.role,
+          uploadedByName: state.currentUser.name,
+          createdAt: getCurrentTimestamp(),
+          accStatus: 'menunggu',
+          grade: null,
+          feedback: '',
+        };
+        state.items.unshift(newItem);
+        saveState();
+        closeModal();
+        render();
+        showToast(
+          `${category === 'tugas' ? 'Tugas Kuliah' : 'Materi Kuliah'} berhasil diunggah ke Beby's Study Space!`
+        );
+      }
+    }
+
+    function openDeleteConfirmModal(itemId) {
+      const item = state.items.find((i) => i.id === itemId);
+      if (!item) return;
+
+      openModal(`
+        <div class="bg-white w-full max-w-md rounded-3xl border border-pink-200 shadow-pink-lg p-6 animate-pop text-center">
+          <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+            ${Icons.trash}
+          </div>
+          <h3 class="font-display font-bold text-lg text-gray-800 mb-1.5">Hapus Dokumen Ini?</h3>
+          <p class="text-sm text-gray-600 mb-5">
+            Apakah Anda yakin ingin menghapus <span class="font-semibold text-pink-700">"${escapeHTML(item.title)}"</span>?
+          </p>
+          <div class="flex items-center justify-center gap-3">
+            <button
+              onclick="closeModal()"
+              class="flex-1 py-2.5 px-4 rounded-2xl border border-pink-200 text-sm font-semibold text-gray-600 hover:bg-pink-50 transition cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              onclick="confirmDeleteItem('${item.id}')"
+              class="flex-1 py-2.5 px-4 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white text-sm font-semibold shadow-sm transition cursor-pointer"
+            >
+              Ya, Hapus
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function confirmDeleteItem(itemId) {
+      state.items = state.items.filter((i) => i.id !== itemId);
+      saveState();
+      closeModal();
+      render();
+      showToast('Dokumen berhasil dihapus.', 'info');
+    }
+
+    // =========================================================================
+    // EXCLUSIVE TO DOSEN: ACC & BERI NILAI
+    // =========================================================================
+
+    function openAccGradeModal(itemId) {
+      if (!state.currentUser || state.currentUser.role !== 'dosen') return;
+      const item = state.items.find((i) => i.id === itemId);
+      if (!item) return;
+
+      const currentStatus = item.accStatus || 'menunggu';
+
+      openModal(`
+        <div class="bg-white w-full max-w-lg rounded-3xl border border-pink-200 shadow-pink-lg overflow-hidden animate-pop">
+          <div class="px-6 py-4 bg-gradient-to-r from-pink-500 to-pink-600 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="p-2 bg-white/20 rounded-xl">${Icons.checkBadge}</div>
+              <div>
+                <h3 class="font-display font-bold text-lg leading-tight">ACC & Beri Nilai</h3>
+                <p class="text-xs text-pink-100">Mahasiswa: Beby Rachma Alkanza Mauzdalifa (240511212)</p>
+              </div>
+            </div>
+            <button onclick="closeModal()" class="p-2 rounded-xl hover:bg-white/20 transition cursor-pointer">
+              ${Icons.close}
+            </button>
+          </div>
+
+          <form onsubmit="saveAccGrade(event, '${item.id}')" class="p-6 space-y-4">
+            <div class="p-4 rounded-2xl bg-pink-50/70 border border-pink-100 space-y-1.5">
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-white text-pink-700 border border-pink-200 text-[11px] font-bold">
+                ${escapeHTML(item.course)}
+              </span>
+              <p class="text-sm font-bold text-gray-800">${escapeHTML(item.title)}</p>
+              <div class="flex items-center justify-between pt-2 border-t border-pink-100 text-xs">
+                <span class="text-pink-700 font-medium truncate">${escapeHTML(item.fileName)}</span>
+                <button
+                  type="button"
+                  onclick="simulateDownload('${escapeHTML(item.fileName)}')"
+                  class="text-pink-600 font-bold hover:underline shrink-0 ml-2 cursor-pointer"
+                >
+                  Unduh File
+                </button>
+              </div>
+            </div>
+
+            <!-- Status Persetujuan -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-pink-900 mb-2">Status Tugas</label>
+              <div class="grid grid-cols-3 gap-2">
+                <label class="cursor-pointer">
+                  <input type="radio" name="accStatus" value="acc" ${currentStatus === 'acc' ? 'checked' : ''} class="peer sr-only" />
+                  <div class="p-2.5 rounded-2xl border border-pink-200 text-center text-xs font-bold text-gray-600 peer-checked:bg-emerald-500 peer-checked:text-white peer-checked:border-emerald-500 transition">
+                    ACC (Disetujui)
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="accStatus" value="revisi" ${currentStatus === 'revisi' ? 'checked' : ''} class="peer sr-only" />
+                  <div class="p-2.5 rounded-2xl border border-pink-200 text-center text-xs font-bold text-gray-600 peer-checked:bg-rose-500 peer-checked:text-white peer-checked:border-rose-500 transition">
+                    Perlu Revisi
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="accStatus" value="menunggu" ${currentStatus === 'menunggu' ? 'checked' : ''} class="peer sr-only" />
+                  <div class="p-2.5 rounded-2xl border border-pink-200 text-center text-xs font-bold text-gray-600 peer-checked:bg-amber-500 peer-checked:text-white peer-checked:border-amber-500 transition">
+                    Menunggu ACC
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Nilai (0 - 100) -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="acc-grade-val" class="text-sm font-semibold text-gray-700">Nilai (0 – 100)</label>
+                <div class="flex gap-1.5">
+                  ${[85, 90, 95, 100]
+                    .map(
+                      (n) =>
+                        `<button type="button" onclick="document.getElementById('acc-grade-val').value=${n}" class="px-2 py-0.5 rounded-lg bg-pink-100 hover:bg-pink-200 text-pink-700 text-xs font-bold cursor-pointer">${n}</button>`
+                    )
+                    .join('')}
+                </div>
+              </div>
+              <input
+                type="number"
+                id="acc-grade-val"
+                min="0"
+                max="100"
+                value="${item.grade !== null && item.grade !== undefined ? item.grade : ''}"
+                placeholder="Masukkan nilai 0–100"
+                class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-base font-bold text-pink-700"
+              />
+            </div>
+
+            <!-- Catatan Evaluasi Dosen -->
+            <div>
+              <label for="acc-feedback-val" class="block text-sm font-semibold text-gray-700 mb-1">Catatan Evaluasi Dosen</label>
+              <textarea
+                id="acc-feedback-val"
+                rows="3"
+                placeholder="Tuliskan catatan ACC, masukan, atau poin revisi untuk Beby..."
+                class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm"
+              >${escapeHTML(item.feedback || '')}</textarea>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-pink-100">
+              <button
+                type="button"
+                onclick="closeModal()"
+                class="px-4 py-2.5 rounded-2xl text-sm font-semibold text-gray-600 hover:bg-pink-50 transition cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                class="px-5 py-2.5 rounded-2xl text-sm font-semibold text-white bg-gradient-to-r from-pink-500 to-pink-600 hover:from-pink-600 hover:to-pink-700 shadow-pink transition cursor-pointer"
+              >
+                Simpan ACC & Nilai
+              </button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function saveAccGrade(event, itemId) {
+      event.preventDefault();
+      const status = document.querySelector('input[name="accStatus"]:checked').value;
+      const rawGrade = document.getElementById('acc-grade-val').value.trim();
+      const feedback = document.getElementById('acc-feedback-val').value.trim();
+
+      let numericGrade = null;
+      if (rawGrade !== '') {
+        numericGrade = Number(rawGrade);
+        if (isNaN(numericGrade) || numericGrade < 0 || numericGrade > 100) {
+          showToast('Nilai harus berada di rentang 0 hingga 100.', 'error');
+          return;
+        }
+      }
+
+      const idx = state.items.findIndex((i) => i.id === itemId);
+      if (idx !== -1) {
+        state.items[idx].accStatus = status;
+        state.items[idx].grade = numericGrade;
+        state.items[idx].feedback = feedback;
+        saveState();
+        closeModal();
+        render();
+        showToast('Evaluasi ACC & nilai berhasil disimpan!');
+      }
+    }
+
+    // =========================================================================
+    // DETAIL PREVIEW MODAL (LIHAT DETAIL)
+    // =========================================================================
+
+    function openDetailModal(itemId) {
+      const item = state.items.find((i) => i.id === itemId);
+      if (!item) return;
+
+      const isTugas = item.category === 'tugas';
+      const isDosen = state.currentUser && state.currentUser.role === 'dosen';
+
+      openModal(`
+        <div class="bg-white w-full max-w-xl rounded-3xl border border-pink-200 shadow-pink-lg overflow-hidden animate-pop max-h-[92vh] flex flex-col">
+          <div class="px-6 py-4 bg-gradient-to-r from-pink-500 to-pink-600 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="p-2 bg-white/20 rounded-xl">${isTugas ? Icons.clipboard : Icons.book}</div>
+              <div>
+                <span class="text-[11px] uppercase tracking-wider font-semibold text-pink-100 block">
+                  ${isTugas ? 'Tugas Kuliah' : 'Materi Kuliah'}
+                </span>
+                <h3 class="font-display font-bold text-base sm:text-lg leading-snug">${escapeHTML(item.course)}</h3>
+              </div>
+            </div>
+            <button onclick="closeModal()" class="p-2 rounded-xl hover:bg-white/20 transition cursor-pointer">
+              ${Icons.close}
+            </button>
+          </div>
+
+          <div class="p-6 overflow-y-auto space-y-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2 mb-2">
+                <span class="px-3 py-1 rounded-full bg-pink-50 text-pink-700 font-semibold text-xs border border-pink-200">
+                  Diunggah oleh: ${escapeHTML(item.uploadedByName)}
+                </span>
+                <span class="px-3 py-1 rounded-full bg-gray-50 text-gray-600 text-xs border border-gray-200">
+                  ${escapeHTML(item.createdAt)}
+                </span>
+              </div>
+              <h4 class="font-display font-bold text-xl text-gray-800">${escapeHTML(item.title)}</h4>
+            </div>
+
+            ${
+              isTugas
+                ? `
+                <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-2xl bg-blush-50 border border-pink-200">
+                  <div class="flex items-center gap-2">
+                    ${renderAccBadge(item.accStatus)}
+                    ${
+                      item.grade !== null && item.grade !== undefined
+                        ? `<span class="px-3 py-1 rounded-full bg-white text-pink-700 border border-pink-200 text-xs font-bold">Nilai: ${item.grade}/100</span>`
+                        : ''
+                    }
+                  </div>
+                  ${
+                    item.deadline
+                      ? `<span class="text-xs font-semibold text-rose-600 flex items-center gap-1">
+                          ${Icons.clock} Deadline: ${escapeHTML(formatDeadline(item.deadline))}
+                        </span>`
+                      : ''
+                  }
+                </div>
+              `
+                : ''
+            }
+
+            <div class="p-4 rounded-2xl bg-pink-50/40 border border-pink-100">
+              <h5 class="text-xs font-bold uppercase tracking-wider text-pink-800 mb-1.5">Deskripsi / Catatan</h5>
+              <p class="text-sm text-gray-700 leading-relaxed">${escapeHTML(item.description)}</p>
+            </div>
+
+            ${
+              isTugas && item.feedback
+                ? `
+                <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+                  <h5 class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">Catatan Evaluasi Dosen</h5>
+                  <p class="text-sm text-emerald-900 italic">"${escapeHTML(item.feedback)}"</p>
+                </div>
+              `
+                : ''
+            }
+
+            <!-- File & Link Attachment -->
+            <div class="space-y-2.5">
+              <div class="p-3.5 rounded-2xl border border-pink-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center shrink-0">
+                    ${Icons.file}
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold text-gray-800 truncate">${escapeHTML(item.fileName)}</p>
+                    <p class="text-xs text-gray-500">Ukuran: ${escapeHTML(item.fileSize)}</p>
+                  </div>
+                </div>
+                <button
+                  onclick="simulateDownload('${escapeHTML(item.fileName)}')"
+                  class="px-4 py-2 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                >
+                  ${Icons.download}
+                  <span>Unduh File</span>
+                </button>
+              </div>
+
+              ${
+                item.externalLink
+                  ? `
+                  <a
+                    href="${escapeHTML(item.externalLink)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex items-center justify-between p-3.5 rounded-2xl border border-pink-200 bg-pink-50/50 hover:bg-pink-100/70 transition text-xs sm:text-sm font-semibold text-pink-700"
+                  >
+                    <span class="flex items-center gap-2 truncate">
+                      ${Icons.link}
+                      <span class="truncate">Tautan Eksternal: ${escapeHTML(item.externalLink)}</span>
+                    </span>
+                    <span class="shrink-0 ml-2 underline">Buka ↗</span>
+                  </a>
+                `
+                  : ''
+              }
+            </div>
+
+            <!-- Modal Footer Actions -->
+            <div class="pt-3 border-t border-pink-100 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button
+                  onclick="closeModal(); openItemFormModal('${item.id}');"
+                  class="px-3.5 py-2 rounded-2xl bg-pink-50 hover:bg-pink-100 text-pink-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+                >
+                  ${Icons.edit}
+                  <span>Edit</span>
+                </button>
+                <button
+                  onclick="closeModal(); openDeleteConfirmModal('${item.id}');"
+                  class="px-3.5 py-2 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+                >
+                  ${Icons.trash}
+                  <span>Hapus</span>
+                </button>
+              </div>
+
+              ${
+                isDosen && isTugas
+                  ? `
+                  <button
+                    onclick="closeModal(); openAccGradeModal('${item.id}');"
+                    class="px-4 py-2 rounded-2xl bg-gradient-to-r from-pink-500 to-pink-600 hover:from-pink-600 hover:to-pink-700 text-white text-xs font-bold shadow-pink transition flex items-center gap-1.5 cursor-pointer"
+                  >
+                    ${Icons.checkBadge}
+                    <span>ACC & Beri Nilai</span>
+                  </button>
+                `
+                  : ''
+              }
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // VIEW RENDERERS
+    // =========================================================================
+
+    function renderAccBadge(status) {
+      if (status === 'acc') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">✓ ACC (Disetujui)</span>`;
+      }
+      if (status === 'revisi') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold">↻ Perlu Revisi</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold">⏳ Menunggu ACC</span>`;
+    }
+
+    function renderLoginView() {
+      const isMahasiswa = state.loginRole === 'mahasiswa';
+      return `
+        <div class="min-h-screen flex items-center justify-center p-4 sm:p-6 pastel-pattern relative overflow-hidden">
+          <div class="absolute -top-24 -left-24 w-72 h-72 bg-pink-200/50 rounded-full blur-3xl pointer-events-none"></div>
+          <div class="absolute -bottom-24 -right-24 w-80 h-80 bg-rose-200/50 rounded-full blur-3xl pointer-events-none"></div>
+
+          <div class="w-full max-w-md bg-white/95 backdrop-blur-md rounded-[2rem] border border-pink-200 shadow-pink-lg p-6 sm:p-8 relative z-10 animate-pop">
+            <!-- Branding Tanpa Logo -->
+            <div class="text-center mb-6">
+              <h1 class="font-display font-bold text-2xl sm:text-3xl text-gray-800 tracking-tight">
+                Beby's <span class="text-pink-500">Study Space</span>
+              </h1>
+              <p class="text-xs sm:text-sm font-semibold text-pink-700 mt-1.5">
+                Universitas Muhammadiyah Cirebon • Teknik Informatika (Semester 5)
+              </p>
+            </div>
+
+            <!-- Form Login Bersih -->
+            <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1.5">Pilih Peran</label>
+                <div class="grid grid-cols-2 gap-2 p-1 bg-pink-50 rounded-2xl border border-pink-100">
+                  <button
+                    type="button"
+                    onclick="setLoginRole('mahasiswa')"
+                    class="py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                      isMahasiswa
+                        ? 'bg-white text-pink-600 shadow-xs border border-pink-200'
+                        : 'text-gray-500 hover:text-pink-600'
+                    }"
+                  >
+                    Beby (Mahasiswa)
+                  </button>
+                  <button
+                    type="button"
+                    onclick="setLoginRole('dosen')"
+                    class="py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                      !isMahasiswa
+                        ? 'bg-white text-pink-600 shadow-xs border border-pink-200'
+                        : 'text-gray-500 hover:text-pink-600'
+                    }"
+                  >
+                    Dosen Pengampu
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label for="login-id" class="block text-xs font-semibold text-gray-700 mb-1">
+                  ${isMahasiswa ? 'NIM' : 'NIDN'}
+                </label>
+                <input
+                  type="text"
+                  id="login-id"
+                  autocomplete="off"
+                  class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm transition"
+                />
+              </div>
+
+              <div>
+                <label for="login-pass" class="block text-xs font-semibold text-gray-700 mb-1">Kata Sandi</label>
+                <div class="relative">
+                  <input
+                    type="${state.showPassword ? 'text' : 'password'}"
+                    id="login-pass"
+                    class="w-full px-4 py-2.5 pr-16 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm transition"
+                  />
+                  <button
+                    type="button"
+                    onclick="togglePasswordVisibility()"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-pink-600 hover:text-pink-800 cursor-pointer"
+                  >
+                    ${state.showPassword ? 'Sembunyi' : 'Lihat'}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                class="w-full py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-pink-600 hover:from-pink-600 hover:to-pink-700 text-white font-semibold text-sm shadow-pink transition cursor-pointer"
+              >
+                ${isMahasiswa ? "Masuk ke Beby's Study Space" : 'Masuk sebagai Dosen Pengampu'}
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNavbar() {
+      const user = state.currentUser;
+
+      return `
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-pink-200">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- App Title & Institution Subtitle (Tanpa Logo) -->
+            <div class="min-w-0">
+              <h1 class="font-display font-bold text-lg sm:text-xl text-gray-800 leading-tight truncate">
+                Beby's <span class="text-pink-500">Study Space</span>
+              </h1>
+              <p class="text-[11px] sm:text-xs font-semibold text-pink-700 truncate">
+                Universitas Muhammadiyah Cirebon • Teknik Informatika (Semester 5)
+              </p>
+            </div>
+
+            <!-- Right User Badge & Logout (Wajib logout untuk ganti mode) -->
+            <div class="flex items-center gap-2.5 sm:gap-3 ml-auto">
+              <div class="hidden sm:block text-right">
+                <p class="text-xs font-bold text-gray-800">${escapeHTML(user.name)}</p>
+                <p class="text-[11px] text-pink-600 font-medium">${escapeHTML(user.idLabel)}: ${escapeHTML(user.idNumber)}</p>
+              </div>
+
+              <button
+                onclick="handleLogout()"
+                class="px-3.5 py-2 rounded-2xl bg-pink-50 hover:bg-rose-50 text-pink-700 hover:text-rose-600 border border-pink-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+                title="Keluar dari akun saat ini"
+              >
+                ${Icons.logout}
+                <span>Keluar</span>
+              </button>
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    function renderWorkspace() {
+      const user = state.currentUser;
+      const isDosen = user.role === 'dosen';
+
+      const totalMateri = state.items.filter((i) => i.category === 'materi').length;
+      const totalTugas = state.items.filter((i) => i.category === 'tugas').length;
+      const totalAcc = state.items.filter((i) => i.category === 'tugas' && i.accStatus === 'acc').length;
+      const totalMenunggu = state.items.filter((i) => i.category === 'tugas' && i.accStatus === 'menunggu').length;
+
+      // Filter items berdasarkan tab kategori & pencarian
+      const filteredItems = state.items.filter((item) => {
+        if (state.activeFilter === 'materi' && item.category !== 'materi') return false;
+        if (state.activeFilter === 'tugas' && item.category !== 'tugas') return false;
+        if (state.activeFilter === 'acc' && !(item.category === 'tugas' && item.accStatus === 'acc')) return false;
+        if (state.activeFilter === 'menunggu' && !(item.category === 'tugas' && item.accStatus === 'menunggu')) return false;
+
+        if (state.searchQuery) {
+          const q = state.searchQuery.toLowerCase();
+          const matchTitle = item.title.toLowerCase().includes(q);
+          const matchCourse = item.course.toLowerCase().includes(q);
+          const matchDesc = item.description.toLowerCase().includes(q);
+          const matchFile = item.fileName.toLowerCase().includes(q);
+          if (!matchTitle && !matchCourse && !matchDesc && !matchFile) return false;
+        }
+        return true;
+      });
+
+      return `
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+          <!-- Hero Banner -->
+          <section class="rounded-3xl bg-gradient-to-r from-pink-500 via-pink-500 to-rose-400 text-white p-6 sm:p-7 shadow-pink relative overflow-hidden">
+            <div class="absolute -right-10 -bottom-14 w-60 h-60 bg-white/15 rounded-full pointer-events-none"></div>
+            <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+              <div class="space-y-1.5">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-semibold">
+                  ${Icons.sparkle}
+                  <span>${
+                    isDosen
+                      ? 'Akun Dosen Pengampu • Mata Kuliah: Analisis Data dan Desain'
+                      : 'Akun Mahasiswa • NIM: 240511212 • Semester 5'
+                  }</span>
+                </div>
+                <h2 class="font-display font-bold text-2xl sm:text-3xl">
+                  ${isDosen ? 'Selamat Datang, Dosen Pengampu! 🌸' : 'Selamat Datang, Beby Rachma Alkanza Mauzdalifa! 🌸'}
+                </h2>
+                <p class="text-xs sm:text-sm text-pink-50 max-w-2xl">
+                  ${
+                    isDosen
+                      ? 'Unggah modul materi maupun berkas tugas perkuliahan, kelola dokumen kelas, serta tinjau dan berikan status ACC beserta nilai untuk tugas Beby.'
+                      : 'Unggah berkas tugas maupun catatan materi Semester 5, kelola seluruh dokumen perkuliahanmu, dan pantau status ACC serta nilai dari Dosen Pengampu.'
+                  }
+                </p>
+              </div>
+
+              <!-- Equal Upload Actions for Both Beby & Dosen -->
+              <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  onclick="openItemFormModal(null, 'materi')"
+                  class="px-4 py-3 rounded-2xl bg-white/20 hover:bg-white/30 text-white border border-white/30 font-bold text-xs sm:text-sm transition flex items-center gap-2 cursor-pointer"
+                >
+                  ${Icons.book}
+                  <span>+ Upload Materi</span>
+                </button>
+                <button
+                  onclick="openItemFormModal(null, 'tugas')"
+                  class="px-4 py-3 rounded-2xl bg-white text-pink-600 hover:bg-pink-50 font-bold text-xs sm:text-sm shadow-md transition flex items-center gap-2 cursor-pointer"
+                >
+                  ${Icons.upload}
+                  <span>+ Upload Tugas</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Summary Stats -->
+          <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white p-4 rounded-3xl border border-pink-200 shadow-pink flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-pink-50 text-pink-600 flex items-center justify-center shrink-0">
+                ${Icons.book}
+              </div>
+              <div>
+                <p class="text-[11px] sm:text-xs font-medium text-gray-500">Materi Kuliah</p>
+                <p class="font-display font-bold text-xl sm:text-2xl text-gray-800">${totalMateri}</p>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-3xl border border-pink-200 shadow-pink flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                ${Icons.clipboard}
+              </div>
+              <div>
+                <p class="text-[11px] sm:text-xs font-medium text-gray-500">Tugas Kuliah</p>
+                <p class="font-display font-bold text-xl sm:text-2xl text-gray-800">${totalTugas}</p>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-3xl border border-pink-200 shadow-pink flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                ${Icons.checkBadge}
+              </div>
+              <div>
+                <p class="text-[11px] sm:text-xs font-medium text-gray-500">Sudah ACC</p>
+                <p class="font-display font-bold text-xl sm:text-2xl text-gray-800">${totalAcc}</p>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-3xl border border-pink-200 shadow-pink flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                ${Icons.clock}
+              </div>
+              <div>
+                <p class="text-[11px] sm:text-xs font-medium text-gray-500">Menunggu ACC</p>
+                <p class="font-display font-bold text-xl sm:text-2xl text-gray-800">${totalMenunggu}</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Category Filters & Search Bar -->
+          <section class="bg-white p-4 sm:p-5 rounded-3xl border border-pink-200 shadow-pink">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <!-- Category Filter Buttons -->
+              <div class="flex flex-wrap items-center gap-2">
+                ${[
+                  { id: 'all', label: `Semua (${state.items.length})` },
+                  { id: 'materi', label: `Materi Kuliah (${totalMateri})` },
+                  { id: 'tugas', label: `Tugas Kuliah (${totalTugas})` },
+                  { id: 'acc', label: `Sudah ACC (${totalAcc})` },
+                  { id: 'menunggu', label: `Menunggu ACC (${totalMenunggu})` },
+                ]
+                  .map(
+                    (tab) => `
+                    <button
+                      onclick="state.activeFilter='${tab.id}'; render();"
+                      class="px-3.5 py-2 rounded-2xl text-xs font-bold transition cursor-pointer ${
+                        state.activeFilter === tab.id
+                          ? 'bg-pink-500 text-white shadow-xs'
+                          : 'bg-pink-50 text-pink-700 hover:bg-pink-100'
+                      }"
+                    >
+                      ${tab.label}
+                    </button>
+                  `
+                  )
+                  .join('')}
+              </div>
+
+              <!-- Search Input -->
+              <div class="relative w-full lg:w-64">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-pink-400">${Icons.search}</span>
+                <input
+                  type="text"
+                  value="${escapeHTML(state.searchQuery)}"
+                  oninput="state.searchQuery=this.value; render();"
+                  placeholder="Cari judul, mata kuliah, file..."
+                  class="w-full pl-9 pr-4 py-2 rounded-2xl border border-pink-200 bg-pink-50/40 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400"
+                />
+              </div>
+            </div>
+          </section>
+
+          <!-- Cards Grid -->
+          ${
+            filteredItems.length === 0
+              ? `
+              <section class="bg-white rounded-3xl border border-pink-200 p-12 text-center shadow-pink">
+                <p class="font-display font-bold text-lg text-gray-800">Tidak ada dokumen yang sesuai filter</p>
+                <p class="text-xs text-gray-500 mt-1 mb-4">Coba ubah kata kunci pencarian atau unggah materi/tugas baru.</p>
+                <button
+                  onclick="state.activeFilter='all'; state.searchQuery=''; render();"
+                  class="px-4 py-2 rounded-2xl bg-pink-500 text-white text-xs font-bold cursor-pointer"
+                >
+                  Tampilkan Semua
+                </button>
+              </section>
+            `
+              : `
+              <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                ${filteredItems.map((item) => renderItemCard(item)).join('')}
+              </section>
+            `
+          }
+        </main>
+      `;
+    }
+
+    function renderItemCard(item) {
+      const isTugas = item.category === 'tugas';
+      const isDosen = state.currentUser && state.currentUser.role === 'dosen';
+      const uploaderIsBeby = item.uploadedByRole === 'mahasiswa';
+
+      return `
+        <article class="bg-white rounded-3xl border border-pink-200 shadow-pink hover:shadow-pink-lg transition p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <!-- Top Badges -->
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="px-3 py-1 rounded-xl bg-pink-50 text-pink-700 border border-pink-200 text-[11px] font-bold">
+                ${escapeHTML(item.course)}
+              </span>
+              ${
+                isTugas
+                  ? renderAccBadge(item.accStatus)
+                  : `<span class="px-2.5 py-1 rounded-full bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200 text-[11px] font-bold">Materi Kuliah</span>`
+              }
+            </div>
+
+            <!-- Title -->
+            <h3 class="font-display font-bold text-lg text-gray-800 leading-snug">
+              ${escapeHTML(item.title)}
+            </h3>
+
+            <!-- Description -->
+            <p class="text-xs text-gray-600 leading-relaxed line-clamp-3">
+              ${escapeHTML(item.description)}
+            </p>
+
+            <!-- Uploader & Deadline Info -->
+            <div class="space-y-1.5 text-[11px]">
+              <div class="flex items-center justify-between text-gray-500">
+                <span class="font-semibold ${uploaderIsBeby ? 'text-pink-600' : 'text-rose-600'}">
+                  ${uploaderIsBeby ? '👩‍🎓 Beby Rachma' : '👩‍🏫 Dosen Pengampu'}
+                </span>
+                <span>${escapeHTML(item.createdAt.split(',')[0])}</span>
+              </div>
+
+              ${
+                isTugas && item.deadline
+                  ? `
+                  <div class="flex items-center gap-1.5 text-rose-600 font-semibold bg-rose-50/70 px-2.5 py-1.5 rounded-xl border border-rose-100">
+                    ${Icons.clock}
+                    <span>Deadline: ${escapeHTML(formatDeadline(item.deadline))}</span>
+                  </div>
+                `
+                  : ''
+              }
+            </div>
+
+            <!-- Grade & Catatan Evaluasi Dosen -->
+            ${
+              isTugas && (item.grade !== null || item.feedback)
+                ? `
+                <div class="p-3 rounded-2xl bg-blush-50 border border-pink-200 space-y-1">
+                  ${
+                    item.grade !== null && item.grade !== undefined
+                      ? `<div class="flex items-center justify-between">
+                          <span class="text-[11px] font-bold text-pink-800">Nilai Dosen</span>
+                          <span class="px-2.5 py-0.5 rounded-full bg-pink-500 text-white text-xs font-bold">${item.grade}/100</span>
+                        </div>`
+                      : ''
+                  }
+                  ${
+                    item.feedback
+                      ? `<p class="text-xs text-gray-700 italic line-clamp-2">"${escapeHTML(item.feedback)}"</p>`
+                      : ''
+                  }
+                </div>
+              `
+                : ''
+            }
+          </div>
+
+          <!-- Card Footer -->
+          <div class="space-y-2.5 pt-3 border-t border-pink-100">
+            <!-- Attachment Row -->
+            <div class="flex items-center gap-2 text-xs text-pink-700 font-medium bg-pink-50/60 px-3 py-2 rounded-xl border border-pink-100">
+              ${Icons.file}
+              <span class="truncate flex-1">${escapeHTML(item.fileName)}</span>
+              <button
+                onclick="simulateDownload('${escapeHTML(item.fileName)}')"
+                class="text-pink-600 hover:text-pink-800 font-bold shrink-0 cursor-pointer"
+                title="Unduh File"
+              >
+                Unduh
+              </button>
+            </div>
+
+            <!-- Equal Management Buttons (Lihat Detail, Edit, Hapus) -->
+            <div class="flex items-center gap-1.5">
+              <button
+                onclick="openDetailModal('${item.id}')"
+                class="flex-1 py-2 px-3 rounded-2xl bg-pink-50 hover:bg-pink-100 text-pink-700 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                ${Icons.eye}
+                <span>Lihat Detail</span>
+              </button>
+              <button
+                onclick="openItemFormModal('${item.id}')"
+                class="p-2 rounded-2xl bg-pink-50 hover:bg-pink-100 text-pink-700 transition cursor-pointer"
+                title="Edit"
+              >
+                ${Icons.edit}
+              </button>
+              <button
+                onclick="openDeleteConfirmModal('${item.id}')"
+                class="p-2 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition cursor-pointer"
+                title="Hapus"
+              >
+                ${Icons.trash}
+              </button>
+            </div>
+
+            <!-- Exclusive to Dosen: ACC & Beri Nilai -->
+            ${
+              isDosen && isTugas
+                ? `
+                <button
+                  onclick="openAccGradeModal('${item.id}')"
+                  class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-pink-500 to-pink-600 hover:from-pink-600 hover:to-pink-700 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  ${Icons.checkBadge}
+                  <span>ACC & Beri Nilai</span>
+                </button>
+              `
+                : ''
+            }
+          </div>
+        </article>
+      `;
+    }
+
+    function renderFooter() {
+      return `
+        <footer class="mt-auto py-5 border-t border-pink-200 bg-white/80">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
+            <p>
+              <span class="font-display font-bold text-pink-600">Beby's Study Space</span> • Universitas Muhammadiyah Cirebon • Teknik Informatika (Semester 5)
+            </p>
+            <button
+              onclick="resetInitialData()"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 font-semibold transition cursor-pointer"
+            >
+              ${Icons.refresh}
+              <span>Reset Data Awal</span>
+            </button>
+          </div>
+        </footer>
+      `;
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      if (!state.currentUser) {
+        app.innerHTML = renderLoginView();
+        return;
+      }
+
+      app.innerHTML = `
+        ${renderNavbar()}
+        ${renderWorkspace()}
+        ${renderFooter()}
+      `;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      render();
+    });
+  </script>
+</body>
+</html>
