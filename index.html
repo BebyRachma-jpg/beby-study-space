@@ -44,6 +44,10 @@
     };
   </script>
 
+  <!-- Firebase App & Firestore SDK (Compat) untuk Sinkronisasi Real-Time -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
   <style>
     body {
       background-color: #FFF5F7;
@@ -101,24 +105,32 @@
   <script>
     /**
      * ============================================================================
-     * BEBY'S STUDY SPACE
-     * Universitas Muhammadiyah Cirebon • Teknik Informatika (Semester 5)
-     * Pengguna Eksklusif: Beby Rachma Alkanza Mauzdalifa & Dosen Pengampu
+     * KONFIGURASI FIREBASE (TEMPEL KODE DARI FIREBASE CONSOLE DI SINI)
      * ============================================================================
      */
+    const firebaseConfig = {
+    apiKey: "AIzaSyA0ZFNIdJk8gbZkzRCfDaY-9JO9rYxfwvY",
+    authDomain: "beby-study-space.firebaseapp.com",
+    projectId: "beby-study-space",
+    storageBucket: "beby-study-space.firebasestorage.app",
+    messagingSenderId: "1064553227711",
+    appId: "1:1064553227711:web:a7a0462a0ed0f3c675ed0a"
+  };
 
-    const STORAGE_KEY = 'bebys_study_space_v1';
+    const COLLECTION_NAME = 'bebys_study_space_items';
+    const SESSION_STORAGE_KEY = 'bebys_study_space_session_v3';
+    const LOCAL_FALLBACK_KEY = 'bebys_study_space_local_v3';
 
-    // Daftar Saran Mata Kuliah Semester 5 (Default: Analisis Data dan Desain)
+    // Daftar Saran Mata Kuliah Semester 5 (Default: Analisis dan Design)
     const SUGGESTED_COURSES = [
-      'Analisis Data dan Desain',
+      'Analisis dan Design',
       'Data Science',
       'Manajemen Proyek TI',
       'Kecerdasan Buatan',
       'Keamanan Informasi',
     ];
 
-    // 2 Pengguna Eksklusif (Kata sandi sesuai NIM / NIDN)
+    // Akun Pemilik & Dosen Pengampu (Sedangkan Pengunjung bebas memasukkan Nama & NIM)
     const USERS = {
       mahasiswa: {
         role: 'mahasiswa',
@@ -138,27 +150,29 @@
         idNumber: '0415088801',
         idLabel: 'NIDN',
         password: '0415088801',
-        course: 'Analisis Data dan Desain',
+        course: 'Analisis dan Design',
         university: 'Universitas Muhammadiyah Cirebon',
       },
     };
 
-    // Data Awal Realistis (Tersimpan di localStorage 'bebys_study_space_v1')
+    // Data Awal Bawaan (Otomatis diisikan ke Firestore saat database masih kosong)
     const INITIAL_ITEMS = [
       {
         id: 'bss-1',
-        title: 'Modul 01: Konsep Dasar Analisis Data & Pemodelan Sistem',
-        course: 'Analisis Data dan Desain',
+        title: 'Modul 01: Konsep Dasar Analisis dan Design Sistem',
+        course: 'Analisis dan Design',
         category: 'materi',
         deadline: null,
-        fileName: 'Modul_01_Analisis_Data_Desain.pdf',
+        fileName: 'Modul_01_Analisis_dan_Design.pdf',
         fileSize: '2.4 MB',
+        fileDataUrl: '',
         externalLink: 'https://drive.google.com/',
         description:
           'Materi pengantar Semester 5 mengenai tahapan analisis kebutuhan perangkat lunak, elisitasi data, penyusunan diagram UML, serta perancangan basis data relasional.',
         uploadedByRole: 'dosen',
         uploadedByName: 'Dosen Pengampu',
         createdAt: '19 Nov 2026, 09:00',
+        createdTimestamp: 1795053600000,
         accStatus: 'menunggu',
         grade: null,
         feedback: '',
@@ -166,35 +180,39 @@
       {
         id: 'bss-2',
         title: 'Tugas 1: Perancangan Use Case Diagram & ERD Sistem Akademik',
-        course: 'Analisis Data dan Desain',
+        course: 'Analisis dan Design',
         category: 'tugas',
         deadline: '2026-11-26T23:59',
         fileName: 'Tugas1_ERD_Beby_240511212.pdf',
         fileSize: '3.1 MB',
+        fileDataUrl: '',
         externalLink: 'https://www.figma.com/',
         description:
           'Hasil perancangan Use Case Diagram untuk aktor Mahasiswa dan Dosen serta Entity Relationship Diagram (ERD) lengkap dengan atribut dan kardinalitas relasi.',
         uploadedByRole: 'mahasiswa',
         uploadedByName: 'Beby Rachma Alkanza Mauzdalifa',
         createdAt: '20 Nov 2026, 14:30',
+        createdTimestamp: 1795159800000,
         accStatus: 'acc',
         grade: 95,
         feedback: 'Pemodelan entitas dan kardinalitas relasi sudah sangat tepat dan rapi.',
       },
       {
         id: 'bss-3',
-        title: 'Laporan Studi Kasus Analisis Data & Desain (Semester 5)',
-        course: 'Analisis Data dan Desain',
+        title: 'Laporan Studi Kasus Analisis dan Design (Semester 5)',
+        course: 'Analisis dan Design',
         category: 'tugas',
         deadline: '2026-11-30T23:59',
-        fileName: 'Laporan_ADD_Beby_240511212.docx',
+        fileName: 'Laporan_AD_Beby_240511212.docx',
         fileSize: '1.9 MB',
+        fileDataUrl: '',
         externalLink: 'https://github.com/',
         description:
           'Dokumen laporan studi kasus analisis kebutuhan pengguna, alur aktivitas (Activity Diagram), dan spesifikasi fungsional aplikasi perkuliahan Semester 5.',
         uploadedByRole: 'mahasiswa',
         uploadedByName: 'Beby Rachma Alkanza Mauzdalifa',
         createdAt: '21 Nov 2026, 16:15',
+        createdTimestamp: 1795252500000,
         accStatus: 'menunggu',
         grade: null,
         feedback: '',
@@ -202,17 +220,19 @@
       {
         id: 'bss-4',
         title: 'Ringkasan Materi & Referensi Class Diagram UML',
-        course: 'Analisis Data dan Desain',
+        course: 'Analisis dan Design',
         category: 'materi',
         deadline: null,
         fileName: 'Catatan_UML_Sem5_Beby.pdf',
         fileSize: '1.5 MB',
+        fileDataUrl: '',
         externalLink: '',
         description:
           'Catatan rangkuman pribadi mengenai notasi asosiasi, agregasi, komposisi, serta contoh penerapan Class Diagram pada perancangan sistem informasi.',
         uploadedByRole: 'mahasiswa',
         uploadedByName: 'Beby Rachma Alkanza Mauzdalifa',
         createdAt: '22 Nov 2026, 10:20',
+        createdTimestamp: 1795317600000,
         accStatus: 'menunggu',
         grade: null,
         feedback: '',
@@ -223,53 +243,182 @@
     let state = {
       currentUser: null,
       items: [],
-      loginRole: 'mahasiswa',
+      loginRole: 'pengunjung', // 'pengunjung' | 'mahasiswa' | 'dosen'
       showPassword: false,
       activeFilter: 'all', // 'all' | 'materi' | 'tugas' | 'acc' | 'menunggu'
       searchQuery: '',
+      syncStatus: 'connecting', // 'connecting' | 'live' | 'unconfigured' | 'error'
+      isLoadingData: true,
+      tempPickedFileDataUrl: '',
     };
 
-    // Muat data dari localStorage
-    function loadState() {
+    let db = null;
+    let itemsRef = null;
+    let hasSeededInitial = false;
+
+    function isFirebaseConfigured() {
+      return (
+        firebaseConfig &&
+        firebaseConfig.apiKey &&
+        !firebaseConfig.apiKey.startsWith('TEMPEL_') &&
+        firebaseConfig.projectId &&
+        !firebaseConfig.projectId.startsWith('TEMPEL_')
+      );
+    }
+
+    // Inisialisasi Sesi Login Lokal (Perangkat masing-masing)
+    function loadUserSession() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          state.items = Array.isArray(parsed.items) ? parsed.items : [...INITIAL_ITEMS];
-          state.currentUser = parsed.currentUser || null;
-        } else {
-          state.items = [...INITIAL_ITEMS];
-          saveState();
+        const savedSession = localStorage.getItem(SESSION_STORAGE_KEY);
+        if (savedSession) {
+          state.currentUser = JSON.parse(savedSession);
         }
-      } catch (err) {
-        console.error('Gagal membaca localStorage:', err);
-        state.items = [...INITIAL_ITEMS];
+      } catch {
+        state.currentUser = null;
       }
     }
 
-    // Simpan data ke localStorage
-    function saveState() {
+    function saveUserSession() {
       try {
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({
-            currentUser: state.currentUser,
-            items: state.items,
-          })
+        if (state.currentUser) {
+          localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(state.currentUser));
+        } else {
+          localStorage.removeItem(SESSION_STORAGE_KEY);
+        }
+      } catch (err) {
+        console.error('Gagal menyimpan sesi:', err);
+      }
+    }
+
+    // Fallback Lokal jika Firebase belum ditempelkan konfigurasinya
+    function loadLocalFallback() {
+      try {
+        const raw = localStorage.getItem(LOCAL_FALLBACK_KEY);
+        if (raw) {
+          state.items = JSON.parse(raw);
+        } else {
+          state.items = [...INITIAL_ITEMS];
+          localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(state.items));
+        }
+      } catch {
+        state.items = [...INITIAL_ITEMS];
+      }
+      state.isLoadingData = false;
+      render();
+    }
+
+    function saveLocalFallback() {
+      try {
+        localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(state.items));
+      } catch (err) {
+        console.error('Gagal menyimpan fallback lokal:', err);
+      }
+    }
+
+    // =========================================================================
+    // KONEKSI & REAL-TIME LISTENER FIRESTORE
+    // =========================================================================
+
+    function initRealtimeSync() {
+      if (!isFirebaseConfigured()) {
+        state.syncStatus = 'unconfigured';
+        loadLocalFallback();
+        return;
+      }
+
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        db = firebase.firestore();
+        itemsRef = db.collection(COLLECTION_NAME);
+
+        // Listener Real-Time: otomatis memperbarui layar di semua laptop saat ada perubahan
+        itemsRef.onSnapshot(
+          async (snapshot) => {
+            if (snapshot.empty && !hasSeededInitial) {
+              hasSeededInitial = true;
+              const batch = db.batch();
+              INITIAL_ITEMS.forEach((item) => {
+                batch.set(itemsRef.doc(item.id), item);
+              });
+              await batch.commit();
+              return;
+            }
+
+            const docs = [];
+            snapshot.forEach((doc) => {
+              docs.push({ id: doc.id, ...doc.data() });
+            });
+
+            docs.sort((a, b) => (b.createdTimestamp || 0) - (a.createdTimestamp || 0));
+            state.items = docs;
+            state.syncStatus = 'live';
+            state.isLoadingData = false;
+            render();
+          },
+          (error) => {
+            console.error('Firestore listener error:', error);
+            state.syncStatus = 'error';
+            state.isLoadingData = false;
+            showToast('Gagal terhubung ke Firebase. Periksa aturan Firestore (Test Mode).', 'error');
+            loadLocalFallback();
+          }
         );
       } catch (err) {
-        console.error('Gagal menyimpan localStorage:', err);
+        console.error('Firebase init error:', err);
+        state.syncStatus = 'error';
+        loadLocalFallback();
       }
     }
 
     // Reset Data Awal
-    function resetInitialData() {
-      state.items = [...INITIAL_ITEMS];
-      state.activeFilter = 'all';
-      state.searchQuery = '';
-      saveState();
-      render();
-      showToast('Data awal berhasil dipulihkan!', 'success');
+    async function resetInitialData() {
+      if (!canManageContent()) return;
+
+      if (state.syncStatus === 'live' && itemsRef && db) {
+        try {
+          const snapshot = await itemsRef.get();
+          const batch = db.batch();
+          snapshot.forEach((doc) => {
+            batch.delete(doc.ref);
+          });
+          INITIAL_ITEMS.forEach((item) => {
+            batch.set(itemsRef.doc(item.id), item);
+          });
+          await batch.commit();
+          state.activeFilter = 'all';
+          state.searchQuery = '';
+          showToast('Data awal berhasil dipulihkan ke semua perangkat!', 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal mereset data di Firebase.', 'error');
+        }
+      } else {
+        state.items = [...INITIAL_ITEMS];
+        state.activeFilter = 'all';
+        state.searchQuery = '';
+        saveLocalFallback();
+        render();
+        showToast('Data awal berhasil dipulihkan!', 'success');
+      }
+    }
+
+    // Hak Akses Berdasarkan Peran
+    function isVisitorRole() {
+      return state.currentUser && state.currentUser.role === 'pengunjung';
+    }
+
+    function isOwnerRole() {
+      return state.currentUser && state.currentUser.role === 'mahasiswa';
+    }
+
+    function isDosenRole() {
+      return state.currentUser && state.currentUser.role === 'dosen';
+    }
+
+    function canManageContent() {
+      return isOwnerRole() || isDosenRole();
     }
 
     // Utility: Escape HTML untuk keamanan
@@ -329,6 +478,7 @@
       edit: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>`,
       trash: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
       eye: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`,
+      lock: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
       checkBadge: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></svg>`,
       logout: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>`,
       clock: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
@@ -361,8 +511,50 @@
       }, 3200);
     }
 
-    function simulateDownload(fileName) {
-      showToast(`Mengunduh berkas "${fileName}"...`, 'info');
+    // Unduh Berkas Lampiran
+    function downloadItemAttachment(itemId) {
+      const item = state.items.find((i) => i.id === itemId);
+      if (!item) return;
+
+      if (item.fileDataUrl) {
+        const a = document.createElement('a');
+        a.href = item.fileDataUrl;
+        a.download = item.fileName || 'lampiran_umc';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast(`Mengunduh berkas "${item.fileName}"...`, 'info');
+        return;
+      }
+
+      if (item.externalLink) {
+        window.open(item.externalLink, '_blank', 'noopener,noreferrer');
+        showToast(`Membuka tautan berkas "${item.fileName}"...`, 'info');
+        return;
+      }
+
+      const summaryText = [
+        `BEBY'S STUDY SPACE — UNIVERSITAS MUHAMMADIYAH CIREBON`,
+        `Mata Kuliah : ${item.course}`,
+        `Kategori    : ${item.category === 'tugas' ? 'Tugas Kuliah' : 'Materi Kuliah'}`,
+        `Judul       : ${item.title}`,
+        `Lampiran    : ${item.fileName} (${item.fileSize})`,
+        `Pengunggah  : ${item.uploadedByName} (${item.createdAt})`,
+        ``,
+        `Deskripsi / Catatan:`,
+        `${item.description}`,
+      ].join('\n');
+
+      const blob = new Blob([summaryText], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${item.fileName.replace(/\.[^/.]+$/, '')}_ringkasan.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Mengunduh ringkasan "${item.fileName}"...`, 'info');
     }
 
     // Modal Controls
@@ -385,11 +577,12 @@
     });
 
     // =========================================================================
-    // AUTHENTICATION (WAJIB LOGIN & LOGOUT UNTUK BERGANTI PERAN)
+    // AUTHENTICATION (PENGUNJUNG READ-ONLY, BEBY PEMILIK, & DOSEN PENGAMPU)
     // =========================================================================
 
     function setLoginRole(role) {
       state.loginRole = role;
+      state.showPassword = false;
       render();
     }
 
@@ -400,7 +593,7 @@
 
     function loginWithRole(role) {
       state.currentUser = { ...USERS[role] };
-      saveState();
+      saveUserSession();
       render();
       showToast(
         role === 'mahasiswa'
@@ -411,9 +604,35 @@
 
     function handleLoginSubmit(event) {
       event.preventDefault();
+      const role = state.loginRole;
+
+      // Mode Pengunjung: cukup masukkan Nama Lengkap & NIM bebas (hanya bisa melihat)
+      if (role === 'pengunjung') {
+        const guestName = document.getElementById('guest-name').value.trim();
+        const guestNim = document.getElementById('guest-nim').value.trim();
+
+        if (!guestName || !guestNim) {
+          showToast('Mohon isi Nama Lengkap dan NIM terlebih dahulu.', 'error');
+          return;
+        }
+
+        state.currentUser = {
+          role: 'pengunjung',
+          name: guestName,
+          shortName: guestName,
+          idNumber: guestNim,
+          idLabel: 'NIM',
+          university: 'Universitas Muhammadiyah Cirebon',
+        };
+        saveUserSession();
+        render();
+        showToast(`Selamat datang, ${guestName}! Anda masuk dalam mode Lihat Saja.`);
+        return;
+      }
+
+      // Mode Pemilik (Beby) & Dosen Pengampu
       const idInput = document.getElementById('login-id').value.trim();
       const passInput = document.getElementById('login-pass').value.trim();
-      const role = state.loginRole;
       const targetUser = USERS[role];
 
       if (!idInput || !passInput) {
@@ -436,19 +655,22 @@
     function handleLogout() {
       state.currentUser = null;
       state.showPassword = false;
-      saveState();
+      saveUserSession();
       render();
-      showToast('Berhasil keluar. Silakan login kembali untuk masuk ke akun lain.', 'info');
+      showToast('Berhasil keluar dari akun.', 'info');
     }
 
     // =========================================================================
-    // EQUAL CREATE, EDIT & DELETE FOR BOTH BEBY & DOSEN
+    // CREATE, EDIT & DELETE (SINKRON REAL-TIME KE FIRESTORE)
     // =========================================================================
 
     function openItemFormModal(editItemId = null, defaultCategory = 'materi') {
+      if (!canManageContent()) return;
+
       const existing = editItemId ? state.items.find((i) => i.id === editItemId) : null;
       const activeCat = existing ? existing.category : defaultCategory;
-      const defaultCourse = existing ? existing.course : 'Analisis Data dan Desain';
+      const defaultCourse = existing ? existing.course : 'Analisis dan Design';
+      state.tempPickedFileDataUrl = existing ? existing.fileDataUrl || '' : '';
 
       const datalistOptions = SUGGESTED_COURSES.map(
         (c) => `<option value="${escapeHTML(c)}"></option>`
@@ -518,7 +740,6 @@
                 list="umc-courses-list"
                 required
                 value="${escapeHTML(defaultCourse)}"
-                placeholder="Analisis Data dan Desain"
                 class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm transition"
               />
               <datalist id="umc-courses-list">${datalistOptions}</datalist>
@@ -532,7 +753,6 @@
                 id="f-title"
                 required
                 value="${existing ? escapeHTML(existing.title) : ''}"
-                placeholder="Contoh: Modul 02 atau Tugas 2 Perancangan Activity Diagram"
                 class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm transition"
               />
             </div>
@@ -548,10 +768,10 @@
               />
             </div>
 
-            <!-- Nama File Lampiran + Real File Picker -->
+            <!-- File Lampiran -->
             <div>
               <div class="flex items-center justify-between mb-1">
-                <label class="block text-sm font-semibold text-gray-700">Nama File Lampiran</label>
+                <label class="block text-sm font-semibold text-gray-700">File Lampiran (Maks. 700 KB langsung tersemat)</label>
                 <button
                   type="button"
                   onclick="applySampleAttachment()"
@@ -587,7 +807,6 @@
                   type="text"
                   id="f-chosen-name"
                   value="${existing ? escapeHTML(existing.fileName) : ''}"
-                  placeholder="Atau ketik nama file lampiran (misal: Tugas2_Beby_240511212.pdf)"
                   class="w-full px-3.5 py-2 rounded-xl border border-pink-200 bg-white text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-pink-400"
                 />
                 <input type="hidden" id="f-chosen-size" value="${existing ? escapeHTML(existing.fileSize) : ''}" />
@@ -601,7 +820,6 @@
                 type="url"
                 id="f-link"
                 value="${existing && existing.externalLink ? escapeHTML(existing.externalLink) : ''}"
-                placeholder="https://drive.google.com/... atau https://github.com/..."
                 class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm transition"
               />
             </div>
@@ -613,7 +831,6 @@
                 id="f-desc"
                 rows="3"
                 required
-                placeholder="Tuliskan deskripsi materi atau catatan pengerjaan tugas..."
                 class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm transition"
               >${existing ? escapeHTML(existing.description) : ''}</textarea>
             </div>
@@ -628,6 +845,7 @@
               </button>
               <button
                 type="submit"
+                id="f-submit-btn"
                 class="px-5 py-2.5 rounded-2xl text-sm font-semibold text-white bg-gradient-to-r from-pink-500 to-pink-600 hover:from-pink-600 hover:to-pink-700 shadow-pink transition cursor-pointer flex items-center gap-2"
               >
                 ${Icons.upload}
@@ -656,7 +874,23 @@
         document.getElementById('f-chosen-name').value = file.name;
         document.getElementById('f-chosen-size').value = sizeStr;
         document.getElementById('f-file-label').textContent = file.name;
-        document.getElementById('f-file-sub').textContent = `Ukuran berkas: ${sizeStr} • Berkas dipilih`;
+
+        // Batas aman dokumen Firestore (< 700 KB)
+        if (file.size <= 700 * 1024) {
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            state.tempPickedFileDataUrl = e.target.result || '';
+            const subEl = document.getElementById('f-file-sub');
+            if (subEl) {
+              subEl.textContent = `Ukuran berkas: ${sizeStr} • File ikut tersimpan ke database`;
+            }
+          };
+          reader.readAsDataURL(file);
+        } else {
+          state.tempPickedFileDataUrl = '';
+          document.getElementById('f-file-sub').textContent =
+            `Ukuran berkas: ${sizeStr} (>700 KB — wajib sertakan Tautan Google Drive di bawah)`;
+        }
       }
     }
 
@@ -666,23 +900,29 @@
       const isBeby = state.currentUser && state.currentUser.role === 'mahasiswa';
       const sampleName = isTugas
         ? isBeby
-          ? 'Tugas_ADD_Beby_240511212.pdf'
-          : 'Instruksi_Tugas_ADD_Sem5.pdf'
+          ? 'Tugas_AD_Beby_240511212.pdf'
+          : 'Instruksi_Tugas_AD_Sem5.pdf'
         : isBeby
-        ? 'Catatan_ADD_Sem5_Beby.pdf'
-        : 'Modul_Analisis_Data_Desain.pdf';
+        ? 'Catatan_AD_Sem5_Beby.pdf'
+        : 'Modul_Analisis_dan_Design.pdf';
       const sampleSize = isTugas ? '2.1 MB' : '2.8 MB';
 
+      state.tempPickedFileDataUrl = '';
       document.getElementById('f-chosen-name').value = sampleName;
       document.getElementById('f-chosen-size').value = sampleSize;
       document.getElementById('f-file-label').textContent = sampleName;
       document.getElementById('f-file-sub').textContent = `Ukuran berkas: ${sampleSize} • File contoh`;
     }
 
-    function saveItemForm(event, editId) {
+    async function saveItemForm(event, editId) {
       event.preventDefault();
+      if (!canManageContent()) return;
+
+      const submitBtn = document.getElementById('f-submit-btn');
+      if (submitBtn) submitBtn.disabled = true;
+
       const category = document.querySelector('input[name="formCategory"]:checked').value;
-      const course = document.getElementById('f-course').value.trim() || 'Analisis Data dan Desain';
+      const course = document.getElementById('f-course').value.trim() || 'Analisis dan Design';
       const title = document.getElementById('f-title').value.trim();
       const deadlineInput = document.getElementById('f-deadline').value;
       const deadline = category === 'tugas' && deadlineInput ? deadlineInput : null;
@@ -701,54 +941,75 @@
         fileName = `${slug || 'berkas_umc'}.pdf`;
       }
 
-      if (editId) {
-        const idx = state.items.findIndex((i) => i.id === editId);
-        if (idx !== -1) {
-          state.items[idx] = {
-            ...state.items[idx],
+      try {
+        if (editId) {
+          const updatedFields = {
             category,
             course,
             title,
             deadline,
             fileName,
             fileSize,
+            fileDataUrl: state.tempPickedFileDataUrl,
             externalLink,
             description,
           };
-          saveState();
+
+          if (state.syncStatus === 'live' && itemsRef) {
+            await itemsRef.doc(editId).update(updatedFields);
+          } else {
+            const idx = state.items.findIndex((i) => i.id === editId);
+            if (idx !== -1) {
+              state.items[idx] = { ...state.items[idx], ...updatedFields };
+              saveLocalFallback();
+              render();
+            }
+          }
           closeModal();
-          render();
           showToast(`"${title}" berhasil diperbarui!`);
+        } else {
+          const newId = 'bss-' + Date.now();
+          const newItem = {
+            id: newId,
+            title,
+            course,
+            category,
+            deadline,
+            fileName,
+            fileSize,
+            fileDataUrl: state.tempPickedFileDataUrl,
+            externalLink,
+            description,
+            uploadedByRole: state.currentUser.role,
+            uploadedByName: state.currentUser.name,
+            createdAt: getCurrentTimestamp(),
+            createdTimestamp: Date.now(),
+            accStatus: 'menunggu',
+            grade: null,
+            feedback: '',
+          };
+
+          if (state.syncStatus === 'live' && itemsRef) {
+            await itemsRef.doc(newId).set(newItem);
+          } else {
+            state.items.unshift(newItem);
+            saveLocalFallback();
+            render();
+          }
+          closeModal();
+          showToast(
+            `${category === 'tugas' ? 'Tugas Kuliah' : 'Materi Kuliah'} berhasil dipublikasikan!`
+          );
         }
-      } else {
-        const newItem = {
-          id: 'bss-' + Date.now(),
-          title,
-          course,
-          category,
-          deadline,
-          fileName,
-          fileSize,
-          externalLink,
-          description,
-          uploadedByRole: state.currentUser.role,
-          uploadedByName: state.currentUser.name,
-          createdAt: getCurrentTimestamp(),
-          accStatus: 'menunggu',
-          grade: null,
-          feedback: '',
-        };
-        state.items.unshift(newItem);
-        saveState();
-        closeModal();
-        render();
-        showToast(
-          `${category === 'tugas' ? 'Tugas Kuliah' : 'Materi Kuliah'} berhasil diunggah ke Beby's Study Space!`
-        );
+      } catch (err) {
+        console.error('Gagal menyimpan ke database:', err);
+        showToast('Gagal menyimpan data. Pastikan ukuran file di bawah 700 KB.', 'error');
+        if (submitBtn) submitBtn.disabled = false;
       }
     }
 
     function openDeleteConfirmModal(itemId) {
+      if (!canManageContent()) return;
       const item = state.items.find((i) => i.id === itemId);
       if (!item) return;
 
@@ -779,20 +1040,30 @@
       `);
     }
 
-    function confirmDeleteItem(itemId) {
-      state.items = state.items.filter((i) => i.id !== itemId);
-      saveState();
-      closeModal();
-      render();
-      showToast('Dokumen berhasil dihapus.', 'info');
+    async function confirmDeleteItem(itemId) {
+      if (!canManageContent()) return;
+      try {
+        if (state.syncStatus === 'live' && itemsRef) {
+          await itemsRef.doc(itemId).delete();
+        } else {
+          state.items = state.items.filter((i) => i.id !== itemId);
+          saveLocalFallback();
+          render();
+        }
+        closeModal();
+        showToast('Dokumen berhasil dihapus.', 'info');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal menghapus dokumen.', 'error');
+      }
     }
 
     // =========================================================================
-    // EXCLUSIVE TO DOSEN: ACC & BERI NILAI
+    // EXCLUSIVE TO DOSEN: ACC & BERI NILAI (SINKRON REAL-TIME KE FIRESTORE)
     // =========================================================================
 
     function openAccGradeModal(itemId) {
-      if (!state.currentUser || state.currentUser.role !== 'dosen') return;
+      if (!isDosenRole()) return;
       const item = state.items.find((i) => i.id === itemId);
       if (!item) return;
 
@@ -823,7 +1094,7 @@
                 <span class="text-pink-700 font-medium truncate">${escapeHTML(item.fileName)}</span>
                 <button
                   type="button"
-                  onclick="simulateDownload('${escapeHTML(item.fileName)}')"
+                  onclick="downloadItemAttachment('${item.id}')"
                   class="text-pink-600 font-bold hover:underline shrink-0 ml-2 cursor-pointer"
                 >
                   Unduh File
@@ -875,7 +1146,6 @@
                 min="0"
                 max="100"
                 value="${item.grade !== null && item.grade !== undefined ? item.grade : ''}"
-                placeholder="Masukkan nilai 0–100"
                 class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-base font-bold text-pink-700"
               />
             </div>
@@ -886,7 +1156,6 @@
               <textarea
                 id="acc-feedback-val"
                 rows="3"
-                placeholder="Tuliskan catatan ACC, masukan, atau poin revisi untuk Beby..."
                 class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm"
               >${escapeHTML(item.feedback || '')}</textarea>
             </div>
@@ -911,8 +1180,10 @@
       `);
     }
 
-    function saveAccGrade(event, itemId) {
+    async function saveAccGrade(event, itemId) {
       event.preventDefault();
+      if (!isDosenRole()) return;
+
       const status = document.querySelector('input[name="accStatus"]:checked').value;
       const rawGrade = document.getElementById('acc-grade-val').value.trim();
       const feedback = document.getElementById('acc-feedback-val').value.trim();
@@ -926,15 +1197,28 @@
         }
       }
 
-      const idx = state.items.findIndex((i) => i.id === itemId);
-      if (idx !== -1) {
-        state.items[idx].accStatus = status;
-        state.items[idx].grade = numericGrade;
-        state.items[idx].feedback = feedback;
-        saveState();
+      try {
+        if (state.syncStatus === 'live' && itemsRef) {
+          await itemsRef.doc(itemId).update({
+            accStatus: status,
+            grade: numericGrade,
+            feedback: feedback,
+          });
+        } else {
+          const idx = state.items.findIndex((i) => i.id === itemId);
+          if (idx !== -1) {
+            state.items[idx].accStatus = status;
+            state.items[idx].grade = numericGrade;
+            state.items[idx].feedback = feedback;
+            saveLocalFallback();
+            render();
+          }
+        }
         closeModal();
-        render();
         showToast('Evaluasi ACC & nilai berhasil disimpan!');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal menyimpan evaluasi.', 'error');
       }
     }
 
@@ -947,7 +1231,8 @@
       if (!item) return;
 
       const isTugas = item.category === 'tugas';
-      const isDosen = state.currentUser && state.currentUser.role === 'dosen';
+      const canEdit = canManageContent();
+      const isDosen = isDosenRole();
 
       openModal(`
         <div class="bg-white w-full max-w-xl rounded-3xl border border-pink-200 shadow-pink-lg overflow-hidden animate-pop max-h-[92vh] flex flex-col">
@@ -1032,7 +1317,7 @@
                   </div>
                 </div>
                 <button
-                  onclick="simulateDownload('${escapeHTML(item.fileName)}')"
+                  onclick="downloadItemAttachment('${item.id}')"
                   class="px-4 py-2 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
                 >
                   ${Icons.download}
@@ -1061,38 +1346,57 @@
             </div>
 
             <!-- Modal Footer Actions -->
-            <div class="pt-3 border-t border-pink-100 flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <button
-                  onclick="closeModal(); openItemFormModal('${item.id}');"
-                  class="px-3.5 py-2 rounded-2xl bg-pink-50 hover:bg-pink-100 text-pink-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-                >
-                  ${Icons.edit}
-                  <span>Edit</span>
-                </button>
-                <button
-                  onclick="closeModal(); openDeleteConfirmModal('${item.id}');"
-                  class="px-3.5 py-2 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-                >
-                  ${Icons.trash}
-                  <span>Hapus</span>
-                </button>
-              </div>
+            ${
+              canEdit
+                ? `
+                <div class="pt-3 border-t border-pink-100 flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <button
+                      onclick="closeModal(); openItemFormModal('${item.id}');"
+                      class="px-3.5 py-2 rounded-2xl bg-pink-50 hover:bg-pink-100 text-pink-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+                    >
+                      ${Icons.edit}
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      onclick="closeModal(); openDeleteConfirmModal('${item.id}');"
+                      class="px-3.5 py-2 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+                    >
+                      ${Icons.trash}
+                      <span>Hapus</span>
+                    </button>
+                  </div>
 
-              ${
-                isDosen && isTugas
-                  ? `
+                  ${
+                    isDosen && isTugas
+                      ? `
+                      <button
+                        onclick="closeModal(); openAccGradeModal('${item.id}');"
+                        class="px-4 py-2 rounded-2xl bg-gradient-to-r from-pink-500 to-pink-600 hover:from-pink-600 hover:to-pink-700 text-white text-xs font-bold shadow-pink transition flex items-center gap-1.5 cursor-pointer"
+                      >
+                        ${Icons.checkBadge}
+                        <span>ACC & Beri Nilai</span>
+                      </button>
+                    `
+                      : ''
+                  }
+                </div>
+              `
+                : `
+                <div class="pt-3 border-t border-pink-100 flex items-center justify-between text-xs text-gray-500">
+                  <span class="inline-flex items-center gap-1.5 text-pink-700 font-semibold">
+                    ${Icons.lock}
+                    <span>Mode Lihat Saja</span>
+                  </span>
                   <button
-                    onclick="closeModal(); openAccGradeModal('${item.id}');"
-                    class="px-4 py-2 rounded-2xl bg-gradient-to-r from-pink-500 to-pink-600 hover:from-pink-600 hover:to-pink-700 text-white text-xs font-bold shadow-pink transition flex items-center gap-1.5 cursor-pointer"
+                    onclick="closeModal()"
+                    class="px-4 py-2 rounded-2xl bg-pink-50 hover:bg-pink-100 text-pink-700 font-bold cursor-pointer"
                   >
-                    ${Icons.checkBadge}
-                    <span>ACC & Beri Nilai</span>
+                    Tutup
                   </button>
-                `
-                  : ''
-              }
-            </div>
+                </div>
+              `
+            }
           </div>
         </div>
       `);
@@ -1101,6 +1405,23 @@
     // =========================================================================
     // VIEW RENDERERS
     // =========================================================================
+
+    function renderSyncBadge() {
+      if (state.syncStatus === 'live') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>Live Sync</span>
+        </span>`;
+      }
+      if (state.syncStatus === 'connecting') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold">
+          <span>Menghubungkan...</span>
+        </span>`;
+      }
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 border border-gray-200 text-[11px] font-bold">
+        <span>Mode Lokal</span>
+      </span>`;
+    }
 
     function renderAccBadge(status) {
       if (status === 'acc') {
@@ -1113,7 +1434,10 @@
     }
 
     function renderLoginView() {
-      const isMahasiswa = state.loginRole === 'mahasiswa';
+      const role = state.loginRole;
+      const isPengunjung = role === 'pengunjung';
+      const isMahasiswa = role === 'mahasiswa';
+
       return `
         <div class="min-h-screen flex items-center justify-center p-4 sm:p-6 pastel-pattern relative overflow-hidden">
           <div class="absolute -top-24 -left-24 w-72 h-72 bg-pink-200/50 rounded-full blur-3xl pointer-events-none"></div>
@@ -1122,6 +1446,7 @@
           <div class="w-full max-w-md bg-white/95 backdrop-blur-md rounded-[2rem] border border-pink-200 shadow-pink-lg p-6 sm:p-8 relative z-10 animate-pop">
             <!-- Branding Tanpa Logo -->
             <div class="text-center mb-6">
+              <div class="mb-2 flex justify-center">${renderSyncBadge()}</div>
               <h1 class="font-display font-bold text-2xl sm:text-3xl text-gray-800 tracking-tight">
                 Beby's <span class="text-pink-500">Study Space</span>
               </h1>
@@ -1130,71 +1455,123 @@
               </p>
             </div>
 
-            <!-- Form Login Bersih -->
+            <!-- Form Login -->
             <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
               <div>
-                <label class="block text-xs font-semibold text-gray-600 mb-1.5">Pilih Peran</label>
-                <div class="grid grid-cols-2 gap-2 p-1 bg-pink-50 rounded-2xl border border-pink-100">
+                <label class="block text-xs font-semibold text-gray-600 mb-1.5">Masuk Sebagai</label>
+                <div class="grid grid-cols-3 gap-1.5 p-1 bg-pink-50 rounded-2xl border border-pink-100">
+                  <button
+                    type="button"
+                    onclick="setLoginRole('pengunjung')"
+                    class="py-2 px-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                      isPengunjung
+                        ? 'bg-white text-pink-600 shadow-xs border border-pink-200'
+                        : 'text-gray-500 hover:text-pink-600'
+                    }"
+                  >
+                    Pengunjung
+                  </button>
                   <button
                     type="button"
                     onclick="setLoginRole('mahasiswa')"
-                    class="py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                    class="py-2 px-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                       isMahasiswa
                         ? 'bg-white text-pink-600 shadow-xs border border-pink-200'
                         : 'text-gray-500 hover:text-pink-600'
                     }"
                   >
-                    Beby (Mahasiswa)
+                    Beby
                   </button>
                   <button
                     type="button"
                     onclick="setLoginRole('dosen')"
-                    class="py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
-                      !isMahasiswa
+                    class="py-2 px-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                      role === 'dosen'
                         ? 'bg-white text-pink-600 shadow-xs border border-pink-200'
                         : 'text-gray-500 hover:text-pink-600'
                     }"
                   >
-                    Dosen Pengampu
+                    Dosen
                   </button>
                 </div>
               </div>
 
-              <div>
-                <label for="login-id" class="block text-xs font-semibold text-gray-700 mb-1">
-                  ${isMahasiswa ? 'NIM' : 'NIDN'}
-                </label>
-                <input
-                  type="text"
-                  id="login-id"
-                  autocomplete="off"
-                  class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm transition"
-                />
-              </div>
+              ${
+                isPengunjung
+                  ? `
+                  <div>
+                    <label for="guest-name" class="block text-xs font-semibold text-gray-700 mb-1">
+                      Nama Lengkap
+                    </label>
+                    <input
+                      type="text"
+                      id="guest-name"
+                      autocomplete="off"
+                      class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm transition"
+                    />
+                  </div>
 
-              <div>
-                <label for="login-pass" class="block text-xs font-semibold text-gray-700 mb-1">Kata Sandi</label>
-                <div class="relative">
-                  <input
-                    type="${state.showPassword ? 'text' : 'password'}"
-                    id="login-pass"
-                    class="w-full px-4 py-2.5 pr-16 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm transition"
-                  />
-                  <button
-                    type="button"
-                    onclick="togglePasswordVisibility()"
-                    class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-pink-600 hover:text-pink-800 cursor-pointer"
-                  >
-                    ${state.showPassword ? 'Sembunyi' : 'Lihat'}
-                  </button>
-                </div>
-              </div>
+                  <div>
+                    <label for="guest-nim" class="block text-xs font-semibold text-gray-700 mb-1">
+                      NIM
+                    </label>
+                    <input
+                      type="text"
+                      id="guest-nim"
+                      autocomplete="off"
+                      class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm transition"
+                    />
+                  </div>
+
+                  <p class="text-[11px] text-pink-700 bg-pink-50/80 border border-pink-100 rounded-2xl px-3.5 py-2.5 flex items-center gap-2">
+                    ${Icons.lock}
+                    <span>Akses pengunjung hanya dapat melihat isi web dan mengunduh materi tanpa mengubah data.</span>
+                  </p>
+                `
+                  : `
+                  <div>
+                    <label for="login-id" class="block text-xs font-semibold text-gray-700 mb-1">
+                      ${isMahasiswa ? 'NIM' : 'NIDN'}
+                    </label>
+                    <input
+                      type="text"
+                      id="login-id"
+                      autocomplete="off"
+                      class="w-full px-4 py-2.5 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm transition"
+                    />
+                  </div>
+
+                  <div>
+                    <label for="login-pass" class="block text-xs font-semibold text-gray-700 mb-1">Kata Sandi</label>
+                    <div class="relative">
+                      <input
+                        type="${state.showPassword ? 'text' : 'password'}"
+                        id="login-pass"
+                        class="w-full px-4 py-2.5 pr-16 rounded-2xl border border-pink-200 bg-pink-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm transition"
+                      />
+                      <button
+                        type="button"
+                        onclick="togglePasswordVisibility()"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-pink-600 hover:text-pink-800 cursor-pointer"
+                      >
+                        ${state.showPassword ? 'Sembunyi' : 'Lihat'}
+                      </button>
+                    </div>
+                  </div>
+                `
+              }
 
               <button
                 type="submit"
                 class="w-full py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-pink-600 hover:from-pink-600 hover:to-pink-700 text-white font-semibold text-sm shadow-pink transition cursor-pointer"
               >
-                ${isMahasiswa ? "Masuk ke Beby's Study Space" : 'Masuk sebagai Dosen Pengampu'}
+                ${
+                  isPengunjung
+                    ? "Lihat Beby's Study Space"
+                    : isMahasiswa
+                    ? "Masuk ke Beby's Study Space"
+                    : 'Masuk sebagai Dosen Pengampu'
+                }
               </button>
             </form>
           </div>
@@ -1204,22 +1581,35 @@
 
     function renderNavbar() {
       const user = state.currentUser;
+      const isVisitor = isVisitorRole();
 
       return `
         <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-pink-200">
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-            <!-- App Title & Institution Subtitle (Tanpa Logo) -->
+            <!-- App Title & Institution Subtitle -->
             <div class="min-w-0">
-              <h1 class="font-display font-bold text-lg sm:text-xl text-gray-800 leading-tight truncate">
-                Beby's <span class="text-pink-500">Study Space</span>
-              </h1>
+              <div class="flex items-center gap-2">
+                <h1 class="font-display font-bold text-lg sm:text-xl text-gray-800 leading-tight truncate">
+                  Beby's <span class="text-pink-500">Study Space</span>
+                </h1>
+                ${renderSyncBadge()}
+              </div>
               <p class="text-[11px] sm:text-xs font-semibold text-pink-700 truncate">
                 Universitas Muhammadiyah Cirebon • Teknik Informatika (Semester 5)
               </p>
             </div>
 
-            <!-- Right User Badge & Logout (Wajib logout untuk ganti mode) -->
+            <!-- Right User Badge & Logout -->
             <div class="flex items-center gap-2.5 sm:gap-3 ml-auto">
+              ${
+                isVisitor
+                  ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-pink-50 text-pink-700 border border-pink-200 text-[11px] font-bold">
+                      ${Icons.lock}
+                      <span>Lihat Saja</span>
+                    </span>`
+                  : ''
+              }
+
               <div class="hidden sm:block text-right">
                 <p class="text-xs font-bold text-gray-800">${escapeHTML(user.name)}</p>
                 <p class="text-[11px] text-pink-600 font-medium">${escapeHTML(user.idLabel)}: ${escapeHTML(user.idNumber)}</p>
@@ -1241,14 +1631,15 @@
 
     function renderWorkspace() {
       const user = state.currentUser;
-      const isDosen = user.role === 'dosen';
+      const isDosen = isDosenRole();
+      const isVisitor = isVisitorRole();
+      const canEdit = canManageContent();
 
       const totalMateri = state.items.filter((i) => i.category === 'materi').length;
       const totalTugas = state.items.filter((i) => i.category === 'tugas').length;
       const totalAcc = state.items.filter((i) => i.category === 'tugas' && i.accStatus === 'acc').length;
       const totalMenunggu = state.items.filter((i) => i.category === 'tugas' && i.accStatus === 'menunggu').length;
 
-      // Filter items berdasarkan tab kategori & pencarian
       const filteredItems = state.items.filter((item) => {
         if (state.activeFilter === 'materi' && item.category !== 'materi') return false;
         if (state.activeFilter === 'tugas' && item.category !== 'tugas') return false;
@@ -1274,42 +1665,58 @@
             <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
               <div class="space-y-1.5">
                 <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-semibold">
-                  ${Icons.sparkle}
+                  ${isVisitor ? Icons.lock : Icons.sparkle}
                   <span>${
-                    isDosen
-                      ? 'Akun Dosen Pengampu • Mata Kuliah: Analisis Data dan Desain'
-                      : 'Akun Mahasiswa • NIM: 240511212 • Semester 5'
+                    isVisitor
+                      ? `Mode Pengunjung (Lihat Saja) • ${escapeHTML(user.name)} (${escapeHTML(user.idNumber)})`
+                      : isDosen
+                      ? 'Akun Dosen Pengampu • Mata Kuliah: Analisis dan Design'
+                      : 'Akun Pemilik • NIM: 240511212 • Semester 5'
                   }</span>
                 </div>
                 <h2 class="font-display font-bold text-2xl sm:text-3xl">
-                  ${isDosen ? 'Selamat Datang, Dosen Pengampu! 🌸' : 'Selamat Datang, Beby Rachma Alkanza Mauzdalifa! 🌸'}
+                  ${
+                    isVisitor
+                      ? `Halo, ${escapeHTML(user.name)}! 🌸`
+                      : isDosen
+                      ? 'Selamat Datang, Dosen Pengampu! 🌸'
+                      : 'Selamat Datang, Beby Rachma Alkanza Mauzdalifa! 🌸'
+                  }
                 </h2>
                 <p class="text-xs sm:text-sm text-pink-50 max-w-2xl">
                   ${
-                    isDosen
-                      ? 'Unggah modul materi maupun berkas tugas perkuliahan, kelola dokumen kelas, serta tinjau dan berikan status ACC beserta nilai untuk tugas Beby.'
-                      : 'Unggah berkas tugas maupun catatan materi Semester 5, kelola seluruh dokumen perkuliahanmu, dan pantau status ACC serta nilai dari Dosen Pengampu.'
+                    isVisitor
+                      ? 'Kamu masuk dalam mode Lihat Saja. Silakan jelajahi daftar materi kuliah, tugas Semester 5, serta unduh file lampiran yang tersedia.'
+                      : isDosen
+                      ? 'Unggah modul materi maupun berkas tugas perkuliahan, kelola dokumen kelas, serta tinjau dan berikan status ACC beserta nilai untuk tugas Beby secara real-time.'
+                      : 'Unggah berkas tugas maupun catatan materi Semester 5, kelola seluruh dokumen perkuliahanmu, dan pantau status ACC serta nilai dari Dosen Pengampu secara real-time.'
                   }
                 </p>
               </div>
 
-              <!-- Equal Upload Actions for Both Beby & Dosen -->
-              <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                <button
-                  onclick="openItemFormModal(null, 'materi')"
-                  class="px-4 py-3 rounded-2xl bg-white/20 hover:bg-white/30 text-white border border-white/30 font-bold text-xs sm:text-sm transition flex items-center gap-2 cursor-pointer"
-                >
-                  ${Icons.book}
-                  <span>+ Upload Materi</span>
-                </button>
-                <button
-                  onclick="openItemFormModal(null, 'tugas')"
-                  class="px-4 py-3 rounded-2xl bg-white text-pink-600 hover:bg-pink-50 font-bold text-xs sm:text-sm shadow-md transition flex items-center gap-2 cursor-pointer"
-                >
-                  ${Icons.upload}
-                  <span>+ Upload Tugas</span>
-                </button>
-              </div>
+              <!-- Upload Actions (Hanya muncul untuk Pemilik & Dosen) -->
+              ${
+                canEdit
+                  ? `
+                  <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <button
+                      onclick="openItemFormModal(null, 'materi')"
+                      class="px-4 py-3 rounded-2xl bg-white/20 hover:bg-white/30 text-white border border-white/30 font-bold text-xs sm:text-sm transition flex items-center gap-2 cursor-pointer"
+                    >
+                      ${Icons.book}
+                      <span>+ Upload Materi</span>
+                    </button>
+                    <button
+                      onclick="openItemFormModal(null, 'tugas')"
+                      class="px-4 py-3 rounded-2xl bg-white text-pink-600 hover:bg-pink-50 font-bold text-xs sm:text-sm shadow-md transition flex items-center gap-2 cursor-pointer"
+                    >
+                      ${Icons.upload}
+                      <span>+ Upload Tugas</span>
+                    </button>
+                  </div>
+                `
+                  : ''
+              }
             </div>
           </section>
 
@@ -1401,11 +1808,17 @@
 
           <!-- Cards Grid -->
           ${
-            filteredItems.length === 0
+            state.isLoadingData
+              ? `
+              <section class="bg-white rounded-3xl border border-pink-200 p-12 text-center shadow-pink">
+                <p class="font-display font-bold text-lg text-pink-600 animate-pulse">Menyinkronkan data dari server...</p>
+              </section>
+            `
+              : filteredItems.length === 0
               ? `
               <section class="bg-white rounded-3xl border border-pink-200 p-12 text-center shadow-pink">
                 <p class="font-display font-bold text-lg text-gray-800">Tidak ada dokumen yang sesuai filter</p>
-                <p class="text-xs text-gray-500 mt-1 mb-4">Coba ubah kata kunci pencarian atau unggah materi/tugas baru.</p>
+                <p class="text-xs text-gray-500 mt-1 mb-4">Coba ubah kata kunci pencarian atau pilih kategori lain.</p>
                 <button
                   onclick="state.activeFilter='all'; state.searchQuery=''; render();"
                   class="px-4 py-2 rounded-2xl bg-pink-500 text-white text-xs font-bold cursor-pointer"
@@ -1426,7 +1839,8 @@
 
     function renderItemCard(item) {
       const isTugas = item.category === 'tugas';
-      const isDosen = state.currentUser && state.currentUser.role === 'dosen';
+      const isDosen = isDosenRole();
+      const canEdit = canManageContent();
       const uploaderIsBeby = item.uploadedByRole === 'mahasiswa';
 
       return `
@@ -1460,7 +1874,7 @@
                 <span class="font-semibold ${uploaderIsBeby ? 'text-pink-600' : 'text-rose-600'}">
                   ${uploaderIsBeby ? '👩‍🎓 Beby Rachma' : '👩‍🏫 Dosen Pengampu'}
                 </span>
-                <span>${escapeHTML(item.createdAt.split(',')[0])}</span>
+                <span>${escapeHTML((item.createdAt || '').split(',')[0])}</span>
               </div>
 
               ${
@@ -1506,7 +1920,7 @@
               ${Icons.file}
               <span class="truncate flex-1">${escapeHTML(item.fileName)}</span>
               <button
-                onclick="simulateDownload('${escapeHTML(item.fileName)}')"
+                onclick="downloadItemAttachment('${item.id}')"
                 class="text-pink-600 hover:text-pink-800 font-bold shrink-0 cursor-pointer"
                 title="Unduh File"
               >
@@ -1514,7 +1928,7 @@
               </button>
             </div>
 
-            <!-- Equal Management Buttons (Lihat Detail, Edit, Hapus) -->
+            <!-- Action Buttons (Edit & Hapus disembunyikan untuk Pengunjung) -->
             <div class="flex items-center gap-1.5">
               <button
                 onclick="openDetailModal('${item.id}')"
@@ -1523,20 +1937,26 @@
                 ${Icons.eye}
                 <span>Lihat Detail</span>
               </button>
-              <button
-                onclick="openItemFormModal('${item.id}')"
-                class="p-2 rounded-2xl bg-pink-50 hover:bg-pink-100 text-pink-700 transition cursor-pointer"
-                title="Edit"
-              >
-                ${Icons.edit}
-              </button>
-              <button
-                onclick="openDeleteConfirmModal('${item.id}')"
-                class="p-2 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition cursor-pointer"
-                title="Hapus"
-              >
-                ${Icons.trash}
-              </button>
+              ${
+                canEdit
+                  ? `
+                  <button
+                    onclick="openItemFormModal('${item.id}')"
+                    class="p-2 rounded-2xl bg-pink-50 hover:bg-pink-100 text-pink-700 transition cursor-pointer"
+                    title="Edit"
+                  >
+                    ${Icons.edit}
+                  </button>
+                  <button
+                    onclick="openDeleteConfirmModal('${item.id}')"
+                    class="p-2 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition cursor-pointer"
+                    title="Hapus"
+                  >
+                    ${Icons.trash}
+                  </button>
+                `
+                  : ''
+              }
             </div>
 
             <!-- Exclusive to Dosen: ACC & Beri Nilai -->
@@ -1559,19 +1979,31 @@
     }
 
     function renderFooter() {
+      const canEdit = canManageContent();
+
       return `
         <footer class="mt-auto py-5 border-t border-pink-200 bg-white/80">
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
             <p>
               <span class="font-display font-bold text-pink-600">Beby's Study Space</span> • Universitas Muhammadiyah Cirebon • Teknik Informatika (Semester 5)
             </p>
-            <button
-              onclick="resetInitialData()"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 font-semibold transition cursor-pointer"
-            >
-              ${Icons.refresh}
-              <span>Reset Data Awal</span>
-            </button>
+            ${
+              canEdit
+                ? `
+                <button
+                  onclick="resetInitialData()"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 font-semibold transition cursor-pointer"
+                >
+                  ${Icons.refresh}
+                  <span>Reset Data Awal</span>
+                </button>
+              `
+                : `
+                <span class="text-[11px] text-pink-600 font-semibold">
+                  Mode Lihat Saja
+                </span>
+              `
+            }
           </div>
         </footer>
       `;
@@ -1592,7 +2024,8 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      loadState();
+      loadUserSession();
+      initRealtimeSync();
       render();
     });
   </script>
