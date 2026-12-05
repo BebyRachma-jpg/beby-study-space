@@ -105,19 +105,20 @@
   <script>
     /**
      * ============================================================================
-     * KONFIGURASI FIREBASE (TEMPEL KODE DARI FIREBASE CONSOLE DI SINI)
+     * KONFIGURASI FIREBASE (TERHUBUNG KE PROYEK BEBY-STUDY-SPACE)
      * ============================================================================
      */
     const firebaseConfig = {
-    apiKey: "AIzaSyA0ZFNIdJk8gbZkzRCfDaY-9JO9rYxfwvY",
-    authDomain: "beby-study-space.firebaseapp.com",
-    projectId: "beby-study-space",
-    storageBucket: "beby-study-space.firebasestorage.app",
-    messagingSenderId: "1064553227711",
-    appId: "1:1064553227711:web:a7a0462a0ed0f3c675ed0a"
-  };
+      apiKey: "AIzaSyA0ZFNIdJk8gbZkzRCfDaY-9J09rYxfwvY",
+      authDomain: "beby-study-space.firebaseapp.com",
+      projectId: "beby-study-space",
+      storageBucket: "beby-study-space.firebasestorage.app",
+      messagingSenderId: "1064553227711",
+      appId: "1:1064553227711:web:a7a0462a0ed0f3c675ed0a"
+    };
 
     const COLLECTION_NAME = 'bebys_study_space_items';
+    const META_COLLECTION_NAME = 'bebys_study_space_meta';
     const SESSION_STORAGE_KEY = 'bebys_study_space_session_v3';
     const LOCAL_FALLBACK_KEY = 'bebys_study_space_local_v3';
 
@@ -155,7 +156,7 @@
       },
     };
 
-    // Data Awal Bawaan (Otomatis diisikan ke Firestore saat database masih kosong)
+    // Data Awal Bawaan (Hanya diisikan sekali saat database benar-benar baru pertama kali dibuat)
     const INITIAL_ITEMS = [
       {
         id: 'bss-1',
@@ -254,7 +255,7 @@
 
     let db = null;
     let itemsRef = null;
-    let hasSeededInitial = false;
+    let hasCheckedInitialSeed = false;
 
     function isFirebaseConfigured() {
       return (
@@ -290,7 +291,7 @@
       }
     }
 
-    // Fallback Lokal jika Firebase belum ditempelkan konfigurasinya
+    // Fallback Lokal jika Firebase tidak dapat diakses
     function loadLocalFallback() {
       try {
         const raw = localStorage.getItem(LOCAL_FALLBACK_KEY);
@@ -336,14 +337,24 @@
         // Listener Real-Time: otomatis memperbarui layar di semua laptop saat ada perubahan
         itemsRef.onSnapshot(
           async (snapshot) => {
-            if (snapshot.empty && !hasSeededInitial) {
-              hasSeededInitial = true;
-              const batch = db.batch();
-              INITIAL_ITEMS.forEach((item) => {
-                batch.set(itemsRef.doc(item.id), item);
-              });
-              await batch.commit();
-              return;
+            if (snapshot.empty && !hasCheckedInitialSeed) {
+              hasCheckedInitialSeed = true;
+              try {
+                const metaRef = db.collection(META_COLLECTION_NAME).doc('status');
+                const metaDoc = await metaRef.get();
+                // Hanya isi data contoh jika database memang belum pernah diinisialisasi sebelumnya
+                if (!metaDoc.exists) {
+                  const batch = db.batch();
+                  INITIAL_ITEMS.forEach((item) => {
+                    batch.set(itemsRef.doc(item.id), item);
+                  });
+                  batch.set(metaRef, { initialized: true });
+                  await batch.commit();
+                  return;
+                }
+              } catch (metaErr) {
+                console.error('Gagal memeriksa status inisialisasi:', metaErr);
+              }
             }
 
             const docs = [];
@@ -361,7 +372,7 @@
             console.error('Firestore listener error:', error);
             state.syncStatus = 'error';
             state.isLoadingData = false;
-            showToast('Gagal terhubung ke Firebase. Periksa aturan Firestore (Test Mode).', 'error');
+            showToast('Gagal terhubung ke Firebase. Periksa aturan Firestore (Rules).', 'error');
             loadLocalFallback();
           }
         );
@@ -372,7 +383,7 @@
       }
     }
 
-    // Reset Data Awal
+    // Reset Data Awal (Hanya jika tombol Reset Data Awal diklik secara manual)
     async function resetInitialData() {
       if (!canManageContent()) return;
 
@@ -386,6 +397,7 @@
           INITIAL_ITEMS.forEach((item) => {
             batch.set(itemsRef.doc(item.id), item);
           });
+          batch.set(db.collection(META_COLLECTION_NAME).doc('status'), { initialized: true });
           await batch.commit();
           state.activeFilter = 'all';
           state.searchQuery = '';
@@ -955,7 +967,8 @@
             description,
           };
 
-          if (state.syncStatus === 'live' && itemsRef) {
+          if (state.syncStatus === 'live' && itemsRef && db) {
+            await db.collection(META_COLLECTION_NAME).doc('status').set({ initialized: true });
             await itemsRef.doc(editId).update(updatedFields);
           } else {
             const idx = state.items.findIndex((i) => i.id === editId);
@@ -989,7 +1002,8 @@
             feedback: '',
           };
 
-          if (state.syncStatus === 'live' && itemsRef) {
+          if (state.syncStatus === 'live' && itemsRef && db) {
+            await db.collection(META_COLLECTION_NAME).doc('status').set({ initialized: true });
             await itemsRef.doc(newId).set(newItem);
           } else {
             state.items.unshift(newItem);
@@ -1043,7 +1057,9 @@
     async function confirmDeleteItem(itemId) {
       if (!canManageContent()) return;
       try {
-        if (state.syncStatus === 'live' && itemsRef) {
+        if (state.syncStatus === 'live' && itemsRef && db) {
+          // Tandai bahwa database sudah pernah diinisialisasi agar tidak mengisi ulang data contoh saat kosong
+          await db.collection(META_COLLECTION_NAME).doc('status').set({ initialized: true });
           await itemsRef.doc(itemId).delete();
         } else {
           state.items = state.items.filter((i) => i.id !== itemId);
@@ -1812,6 +1828,13 @@
               ? `
               <section class="bg-white rounded-3xl border border-pink-200 p-12 text-center shadow-pink">
                 <p class="font-display font-bold text-lg text-pink-600 animate-pulse">Menyinkronkan data dari server...</p>
+              </section>
+            `
+              : state.items.length === 0
+              ? `
+              <section class="bg-white rounded-3xl border border-pink-200 p-12 text-center shadow-pink">
+                <p class="font-display font-bold text-lg text-gray-800">Belum ada materi atau tugas</p>
+                <p class="text-xs text-gray-500 mt-1">Gunakan tombol + Upload Materi atau + Upload Tugas di atas untuk menambahkan dokumen baru.</p>
               </section>
             `
               : filteredItems.length === 0
